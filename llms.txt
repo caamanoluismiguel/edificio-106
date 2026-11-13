@@ -1,0 +1,57 @@
+# Edificio 106 · Isthmus: visor de sol y clima
+
+> Maqueta digital en 3D del Edificio 106 de Isthmus, en Ciudad del Saber (la antigua base de Clayton, Panamá), con el sol calculado para cada minuto y el clima de cada hora entre 2001 y 2025. Sirve para ver, en un edificio real del trópico, cómo trabajan la orientación, los aleros, la lluvia y el viento, y para discutirlo en clase con datos que se pueden revisar. Proyecto académico experimental de Luis Miguel Caamaño. No es un sitio oficial de Isthmus ni de Ciudad del Saber.
+
+El visor funciona en el navegador, en computador y en teléfono, sin instalar nada.
+
+## Lo que muestra este edificio
+
+Resultados que salen del propio visor:
+
+- Dos días al año el sol del mediodía casi no deja sombra. A 9° N el sol pasa por el cenit en abril y en agosto (en 2026, el 12 de abril y el 29 de agosto, a las 12:19). Entre esas dos fechas el sol del mediodía va por el norte, así que de abril a agosto las caras NO y NE también necesitan protección.
+- Ninguna fachada se libra del sol. Por el giro de 56° del edificio, las cuatro reciben sol de frente todos los días del año. Sin descontar nubes, la sureste unas 2.500 horas al año y la noroeste unas 1.900.
+- El alero de 1,65 m deja el vidrio en sombra con el sol alto. Desde unos 45° de perfil, el vidrio queda en sombra mientras la pared sigue al sol.
+- El calor de la tarde llega por la fachada lateral suroeste. En las horas de 30 °C o más (unas 1.300 al año con ERA5 ajustado al aeropuerto de Albrook; unas 440 sin ajustar), el sol está del lado de la SO en el 71 % de ellas.
+- El viento llega sobre todo del norte y el noroeste. La fachada noroeste lo recibe de frente o en diagonal (a menos de 60° de su perpendicular) unas 5.880 horas al año, más de cuatro veces que cualquier otra fachada.
+- ERA5 da unos 2.000 mm de lluvia al año, casi todo de mayo a noviembre y por la tarde.
+
+## Qué se puede hacer en el visor
+
+- En vivo: el sol de este minuto, el último parte del aeropuerto de Albrook y el pronóstico de Open-Meteo.
+- Máquina del tiempo: recorrer un día, un año o los 25 años de clima, o ir a cualquier fecha y hora desde 1940.
+- Momentos clave: los días sin sombra, los solsticios, la hora más lluviosa en 25 años, la sequía más larga, el día con más sol y un día típico de cada mes.
+- Formas de ver: sol en fachadas (radiación que incide en cada punto, con la sombra de aleros, árboles y vecinos), lluvia en fachadas (lluvia con viento según ISO 15927-3), viento (rosa de vientos por temporada), sombras del día y partes y medidas del edificio.
+- Confort: carta psicrométrica con cada hora de 2001 a 2025 sobre las zonas de Givoni y el modelo adaptativo de ASHRAE 55, el UTCI al sol y a la sombra, y qué conviene abrir, tapar o ventilar a cada hora, con la fuente de cada regla.
+- Diseño industrial: una segunda lectura del mismo edificio, con 27 fichas por pieza, 10 etapas de construcción, alternativas y 17 mecanismos que se abren de cerca. Cada dato lleva su nivel de certeza.
+- Para la lámina: guardar la escena en PNG a 2.400 px con pie y código QR, o copiar el enlace exacto del momento.
+- El entorno: Ciudad del Saber entera, la Avenida Omar Torrijos Herrera, el ferrocarril y el Canal de Panamá con las esclusas de Miraflores.
+- Realidad aumentada: una tarjeta para imprimir; con el celular, el edificio aparece en 3D sobre el plano, con la sombra de hoy.
+- Recorrido guiado de 5 minutos, en 11 pasos.
+
+## Qué no es
+
+- No es un levantamiento. La escala del modelo tiene ±12 % y las ventanas de los pisos 2 y 3 son inferidas.
+- No es una medición del clima en el sitio. ERA5 representa una celda de unos 28 km; la temperatura y la humedad de 2001 a 2025 van ajustadas al aeropuerto de Albrook, a unos 4 km, que tampoco es el sitio.
+- No calcula el interior: ni temperatura, ni confort, ni ventilación dentro del aula.
+- No dimensiona desagües.
+- Los barcos del canal son ilustrativos, no posiciones reales.
+
+## Cómo está hecho
+
+- El modelo del 106 lo hizo Luis Miguel Caamaño con ayuda de IA (Claude) a partir de fotos de Luis Miguel Caamaño y Raúl Alejandro González.
+- three.js con WebGPU y WebGL 2. El sol sigue el algoritmo de la NOAA (Meeus), comprobado contra Michalsky y el SPA de Reda y Andreas.
+- Clima: reanálisis ERA5 (Copernicus) por la API de Open-Meteo, 2001 a 2025, con la temperatura y la humedad ajustadas a los partes METAR de Albrook.
+- Validación: la radiación de ERA5 contra los piranómetros de la grúa del STRI, y la radiación en fachadas contra Radiance.
+
+## Cómo citar
+
+Caamaño, L. M. (2026). Edificio 106 · Isthmus: visor de sol y clima (versión del 1 de octubre de 2026) [software]. https://github.com/caamanoluismiguel/edificio-106
+
+## Páginas
+
+- [Visor 3D](https://caamanoluismiguel.github.io/edificio-106/): el edificio con sol y clima (necesita JavaScript)
+- [Ver en la mesa (realidad aumentada)](https://caamanoluismiguel.github.io/edificio-106/ar/): el edificio sobre la tarjeta impresa, con el celular
+- [Hoja del gnomon](https://caamanoluismiguel.github.io/edificio-106/gnomon/): hoja de campo para el docente; el estudiante predice la sombra de un palo de 1 m, la mira en el visor y la mide junto al 106
+- [Resumen en texto](https://caamanoluismiguel.github.io/edificio-106/resumen.html): esta información como página sin JavaScript
+- [Repositorio, fuentes y métodos](https://github.com/caamanoluismiguel/edificio-106): el README trae cada fuente con su cita
+- [Licencia](https://github.com/caamanoluismiguel/edificio-106/blob/main/LICENSE): todos los derechos reservados, con permiso para ver, citar y usar el visor publicado en clase y en investigación; los datos de terceros conservan su licencia
