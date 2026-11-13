@@ -29,7 +29,7 @@ Algunos resultados que salen del propio visor, con su momento para verlo en la e
 - **Para la lámina:** guardar la escena en PNG a 2.400 px con un pie y un código QR, o copiar el enlace exacto del momento (fecha, hora, forma de ver y encuadre).
 - **Ver en la mesa (realidad aumentada):** la tarjeta de realidad aumentada (abajo).
 - **El entorno:** Ciudad del Saber entera con sus calles y edificios, la Avenida Omar Torrijos Herrera, el ferrocarril y el canal con las esclusas de Miraflores, sobre el relieve real fuera del sitio. Por el canal pasan barcos ilustrativos, uno cada dos horas por cada vía de las esclusas. La cámara se aleja hasta 800 m para ver el conjunto; desde la calle frente al 106 se ven al fondo los contenedores.
-- **Recorrido guiado · 5 min**, de 11 pasos. Cada dato de la barra de abajo se puede tocar para ver qué significa.
+- **Recorrido guiado · 5 min**, de 12 pasos. Cada dato de la barra de abajo se puede tocar para ver qué significa.
 
 Enlaces directos: `#fachada-se`, `#fachada-no`, `#fachada-ne` y `#fachada-so` abren la página frente a cada fachada (son los de los QR en el sitio); `#m-AAAAMMDD-HHMM` abre un momento, por ejemplo `#m-20240724-1745`. Si WebGPU falla, la página pasa sola a WebGL 2; `#webgl` lo fuerza y `#depurar` muestra el diagnóstico.
 
