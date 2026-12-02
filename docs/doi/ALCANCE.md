@@ -14,7 +14,7 @@ Registro de software que crea la integración de Zenodo con GitHub al publicar l
 |---|---|
 | La ciudad: `docs/ciudad/`, `datos/ciudad_mapa.json`, `datos/ciudad_fichas.json`, `modelo/ciudad.glb`, `modelo/ciudad_alto.glb`, `fuente/ciudad-observado.json`, `fuente/ciudad-ajustes.json`, `fuente/arboles_reales.json`, `fuente/arboles_excluidos.json` y los scripts que la arman (`fuente/ciudad*.mjs`, `fuente/inventario-ciudad.mjs`) | Lleva observaciones de Street View campo por campo o sale de ellas. Va en el DOI 2 |
 | `fuente/verificacion/entrada/comparativa-entrada.png` | Lleva la foto WA0014; se reemplaza por una foto propia de la fachada |
-| `.claude/` y `ar/HUELLAS.txt` | Instrucciones de trabajo y huellas con rutas de la máquina del autor; no son parte de la obra |
+| `.claude/` y `ar/HUELLAS.txt` | Instrucciones de trabajo con rutas de la máquina del autor y la lista de copias que usa una prueba; no son parte de la obra |
 
 Sin la ciudad, el visor archivado no la dibuja: es un archivo para citar y preservar, no una copia para publicar (ver `LICENSE`). Dos fichas de «Diseño industrial» (Losa de entrepiso y Alero y su sofito) citan `docs/ciudad/espiga/kit-medidas.json`, que queda fuera; entra con el DOI 2.
 

@@ -3,7 +3,7 @@
 
 # Instrucciones de trabajo de los agentes (nombran rutas de la máquina del autor).
 .claude export-ignore
-# Huellas md5 de los GLB y de los .blend con sus rutas en la máquina del autor (las usa ar/verificar-huellas.sh solo en esa máquina).
+# Lista de copias del modelo que comprueba ar/verificar-huellas.sh (herramienta de prueba, no parte de la obra).
 ar/HUELLAS.txt export-ignore
 
 # Hoja de comparación con la foto WA0014 (pendiente de reemplazo por una foto propia).
