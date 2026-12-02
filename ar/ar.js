@@ -1,7 +1,10 @@
-// Edificio 106 en AR sobre la tarjeta impresa. MindAR (copia local, 1.2.5) solo rastrea el plano; la escena es three.js
-// en metros, igual que en el sitio: en vez de colgar el modelo del ancla, se mueve la cámara con la inversa de la pose.
-// Así la luz, la sombra y el sol usan las mismas coordenadas y la misma fórmula (sol.js) que el visor.
-// Sin cámara, la misma escena se ve sobre una tarjeta virtual (el plano impreso) y se gira con el dedo.
+// Edificio 106 en AR. Tres caminos con la misma escena three.js en metros y el mismo sol (sol.js) que el visor:
+// · sobre la mesa (por defecto, Android con Chrome): WebXR immersive-ar con hit-test. La escena cuelga de un grupo que se
+//   pone donde toca el dedo, a 1:200, girado para que su norte caiga sobre el norte real que fija la persona;
+// · con la tarjeta impresa (respaldo, ?tarjeta=1): MindAR (copia local, 1.2.5) solo rastrea el plano; en vez de colgar el
+//   modelo del ancla, se mueve la cámara con la inversa de la pose;
+// · sin cámara: la misma escena sobre una tarjeta virtual (el plano impreso), que se gira con el dedo.
+// En iPhone no hay WebXR: el inicio lleva a Quick Look (ar/quicklook/), con su aviso de que la luz es la del teléfono.
 import * as THREE from 'three';
 import { PLANO_M, CENTRO, ESCALA, EDIFICIO, cargar, matrizPapel, solEscena, nortePapel } from './escena-ar.js';
 import { vectorSol } from './sol.js';
@@ -9,17 +12,24 @@ import { fechasClave, MES3 } from './fechas.js';
 
 const $ = id => document.getElementById(id);
 const contenedor = $('ar');
-const SUAVE = new URLSearchParams(location.search).get('suave') !== '0';   // por defecto el filtro suave; ?suave=0, el anterior
+const PARAMS = new URLSearchParams(location.search);
+const SUAVE = PARAMS.get('suave') !== '0';                 // por defecto el filtro suave; ?suave=0, el anterior
+const TARJETA = PARAMS.has('tarjeta');                     // la tarjeta impresa con MindAR, de respaldo: ?tarjeta=1
 const VISOR = '../';                                       // el visor está un nivel arriba (…/edificio-106/)
-const estado = { fase: 'inicio', modo: null, encontrado: false, vecesEncontrado: 0, cuadros: 0, errores: [], pausado: false };
+const estado = { fase: 'inicio', modo: null, capacidad: null, encontrado: false, vecesEncontrado: 0, cuadros: 0, errores: [], pausado: false };
 window.__ar = estado;                                     // para las pruebas automáticas (ar/probar.mjs)
 
 // hoy, en hora de Panamá (UTC−5 todo el año)
 const ahora = new Date(Date.now() - 5 * 3600e3);
 const HOY = { y: ahora.getUTCFullYear(), m: ahora.getUTCMonth() + 1, d: ahora.getUTCDate() };
 const S = { fecha: { ...HOY }, min: 900, persona: false, norte: false, lente: false, escala: ESCALA };
+// la mesa (WebXR): sesión, fuente de hit-test, dirección de la cámara, giro del norte y cómo se fijó ('brujula', 'mano' o null)
+const M = { sesion: null, viewer: null, fuente: null, hit: false, fwd: new THREE.Vector3(0, 0, -1), theta: 0, norte: null, desde: 0 };
 const dos = n => String(n).padStart(2, '0');
 const hhmm = m => `${dos(Math.floor(m / 60))}:${dos(Math.round(m) % 60)}`;
+const num = (v, d = 0) => v.toFixed(d).replace('.', ',');   // coma decimal
+const rad = Math.PI / 180;
+const tactil = matchMedia('(pointer: coarse)').matches;
 
 // ---------- navegador dentro de una aplicación (WhatsApp, Instagram, Facebook, TikTok, LinkedIn, Snapchat, Telegram, LINE) ----------
 const ua = navigator.userAgent;
@@ -57,8 +67,9 @@ const centro = new THREE.Vector3(CENTRO[0], 0, CENTRO[1]);
 sol.target.position.copy(centro); mundo.add(sol, sol.target);
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0005;
-// la sombra cae sobre el papel: un plano invisible del tamaño del plano que solo recibe sombra
-const piso = new THREE.Mesh(new THREE.PlaneGeometry(PLANO_M[0], PLANO_M[1]), new THREE.ShadowMaterial({ opacity: 0.38 }));
+// la sombra cae sobre el papel o la mesa: un plano invisible del tamaño del plano que solo recibe sombra (0,55 de opacidad:
+// con 0,38 se leía poco sobre los colores del plano impreso)
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(PLANO_M[0], PLANO_M[1]), new THREE.ShadowMaterial({ opacity: 0.55 }));
 piso.rotation.x = -Math.PI / 2; piso.position.copy(centro); piso.receiveShadow = true; escalable.add(piso);
 
 // ---------- persona de 1,70 m (la escena está en metros: a 1:320 mide 5,3 mm) ----------
@@ -70,6 +81,11 @@ const persona = new THREE.Group(); persona.name = 'persona'; persona.visible = f
   const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), mat);       // coronilla a 1,70 m
   cabeza.position.y = 1.59;
   for (const m of [cuerpo, cabeza]) { m.castShadow = true; persona.add(m); }
+  // un anillo crema en el piso, para encontrarla desde arriba: a 1:200 la persona mide 8,5 mm y sola casi no se ve.
+  // Es plano (2 cm sobre el piso), así que no cambia su altura ni echa sombra
+  const anillo = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.5, 40), new THREE.MeshBasicMaterial({ color: 0xefe9de, side: THREE.DoubleSide }));
+  anillo.rotation.x = -Math.PI / 2; anillo.position.y = 0.02; anillo.name = 'anillo-persona';
+  persona.add(anillo);
   escalable.add(persona);
 }
 
@@ -104,11 +120,12 @@ const norte = new THREE.Group(); norte.name = 'norte'; norte.visible = false; mu
 const FRANJAS = ['#22305e', '#8e2a3c', '#d2401c', '#ef8a1f', '#f8d23a'], GRIS = 0x9a968c;
 // lo que queda arriba de las paredes (a más de 11,75 m: el remate de las paredes llega a 11,71) va en gris, como el techo
 const ALTO_PAREDES = 11.75;
-const uLente = { uIntens: { value: SOL_I }, uC: { value: FRANJAS.map(c => new THREE.Color(c)) }, uGris: { value: new THREE.Color(GRIS) }, uK: { value: 1 } };
+// la altura se mide en el marco de `mundo` (uDeMundo es su inversa): en la mesa, `mundo` va escalado a 1:200 y puesto sobre la mesa
+const uLente = { uIntens: { value: SOL_I }, uC: { value: FRANJAS.map(c => new THREE.Color(c)) }, uGris: { value: new THREE.Color(GRIS) }, uK: { value: 1 }, uDeMundo: { value: new THREE.Matrix4() } };
 const matLente = new THREE.MeshLambertMaterial({ color: 0xffffff });
 matLente.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, uLente);
-  sh.vertexShader = 'varying float vAlto;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvAlto = (modelMatrix * vec4(transformed, 1.0)).y;');
+  sh.vertexShader = 'varying float vAlto;\nuniform mat4 uDeMundo;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tvAlto = (uDeMundo * modelMatrix * vec4(transformed, 1.0)).y;');
   sh.fragmentShader = `varying float vAlto;\nuniform float uIntens, uK;\nuniform vec3 uC[5], uGris;\n` + sh.fragmentShader.replace('#include <opaque_fragment>',
     `float e = clamp(reflectedLight.directDiffuse.r * PI / uIntens, 0.0, 1.0);
     vec3 c = e < 0.02 ? uC[0] : e < 0.25 ? uC[1] : e < 0.5 ? uC[2] : e < 0.75 ? uC[3] : uC[4];
@@ -132,17 +149,34 @@ function ponerLente(si) {
   actualizar();
 }
 
-// ---------- escala: 1:320 es la de la tarjeta; 1:200 y 1:100 agrandan el modelo sobre el papel ----------
-const SIGUIENTE = { 320: 200, 200: 100, 100: 320 };
-function ponerEscala(e) {
-  S.escala = e; const k = ESCALA / e;
+// ---------- escala ----------
+// Con la tarjeta y sin cámara, 1:320 es la del plano; 1:200 y 1:100 agrandan el modelo sobre el papel (dentro de `mundo`).
+// En la mesa no hay papel: todo `mundo` se achica a 1:200 (la escala de Quick Look), 1:100 o 1:320.
+const SIGUIENTE = { 320: 200, 200: 100, 100: 320 }, SIGUIENTE_MESA = { 200: 100, 100: 320, 320: 200 }, ESCALA_MESA = 200;
+const mesaG = new THREE.Group(); mesaG.name = 'mesa'; scene.add(mesaG);
+// ancho, alto y fondo del edificio (paredes y techo, sin la entrada ni los objetos sueltos) y su centro, en metros del sitio
+let dimEdificio = null, dimTodo = null, centroEdificio = null;   // dimTodo: con la entrada, la baranda y el letrero «106»
+// en la mesa, el centro del edificio va sobre el anillo (el plano de la tarjeta, en cambio, está centrado en CENTRO)
+const centrarEnMesa = () => { const c = centroEdificio ?? centro; mundo.position.set(-c.x, 0, -c.z); };
+function ponerEscala(e, tocada = false) {
+  S.escala = e;
+  const enMesa = estado.modo === 'mesa', k = enMesa ? 1 : ESCALA / e, w = enMesa ? 1 / e : 1;   // w: de la escena a metros reales
+  mesaG.scale.setScalar(w);
   uLente.uK.value = k; escalable.scale.setScalar(k); escalable.position.copy(centro).multiplyScalar(1 - k);
-  Object.assign(sol.shadow.camera, { left: -70 * k, right: 70 * k, top: 70 * k, bottom: -70 * k, near: 1, far: 320 * k });
-  sol.shadow.camera.updateProjectionMatrix(); sol.shadow.normalBias = 0.02 * k;
+  // la cámara de la sombra no hereda la escala de sus padres: sus medidas van en metros del mundo real
+  Object.assign(sol.shadow.camera, { left: -70 * k * w, right: 70 * k * w, top: 70 * k * w, bottom: -70 * k * w, near: w, far: 320 * k * w });
+  sol.shadow.camera.updateProjectionMatrix(); sol.shadow.normalBias = 0.02 * k * w;
+  const sig = (enMesa ? SIGUIENTE_MESA : SIGUIENTE)[e];
   $('b-escala').textContent = `1:${e}`;
-  $('b-escala').setAttribute('aria-label', `Escala 1:${e}. Toca para cambiar a 1:${SIGUIENTE[e]}`);
-  const nota = $('escala-nota'); nota.hidden = e === ESCALA;
-  nota.textContent = `La tarjeta está impresa a 1:${ESCALA}. Este botón agranda el modelo a 1:${e} (${String(k).replace('.', ',')} veces), así que ya no calza con el plano` + (e <= 100 ? ' y se sale de la tarjeta.' : '.');
+  $('b-escala').setAttribute('aria-label', `Escala 1:${e}. Toca para cambiar a 1:${sig}`);
+  const nota = $('escala-nota');
+  if (enMesa) {
+    nota.hidden = !tocada || !dimEdificio;
+    if (dimEdificio) nota.textContent = `A 1:${e} el edificio, sin la entrada, mide unos ${num(dimEdificio[0] * 100 / e)} por ${num(dimEdificio[2] * 100 / e)} cm sobre la mesa; con la entrada y el letrero ocupa unos ${num(dimTodo[0] * 100 / e)} por ${num(dimTodo[2] * 100 / e)} cm. La persona mide ${num(1700 / e, 1)} mm.`;
+  } else {
+    nota.hidden = e === ESCALA;
+    nota.textContent = `La tarjeta está impresa a 1:${ESCALA}. Este botón agranda el modelo a 1:${e} (${String(k).replace('.', ',')} veces), así que ya no calza con el plano` + (e <= 100 ? ' y se sale de la tarjeta.' : '.');
+  }
   actualizar();
 }
 
@@ -163,7 +197,14 @@ function actualizar() {
   const extra = s.alt <= 0 ? 'sin sol' : sel?.h != null && Math.abs(S.min - (sel.h * 60 + sel.min)) < 1 ? 'mediodía solar' : '';
   $('hora-txt').innerHTML = hhmm(S.min) + (extra ? `<small>${extra}</small>` : '');
   $('hora').setAttribute('aria-valuetext', hhmm(S.min) + (extra ? `, ${extra}` : ''));
-  $('leyenda-nota').textContent = NOTA_LENTE + (S.lente && estado.modo === 'ar' ? ' Inclina el celular para ver las paredes.' : '');
+  $('leyenda-nota').textContent = NOTA_LENTE + (S.lente && (estado.modo === 'ar' || estado.modo === 'mesa') ? ' Inclina el celular para ver las paredes.' : '');
+  // la frase de qué mirar
+  const cuando = S.fecha.y === HOY.y && S.fecha.m === HOY.m && S.fecha.d === HOY.d ? 'hoy' : `el ${S.fecha.d} ${MES3[S.fecha.m - 1]}`;
+  $('frase').textContent = s.alt <= 0 ? `A las ${hhmm(S.min)} no hay sol. Mueve la hora.`
+    : s.alt > 75 ? `Sombra de ${cuando} a las ${hhmm(S.min)}: el sol está a ${num(s.alt)}° de altura y la sombra mide menos de un tercio de la altura de lo que la proyecta. Prueba las 8:00 o las 16:00.`
+    : `Sombra de ${cuando} a las ${hhmm(S.min)}. Mueve la hora y mira hacia dónde cae.`;
+  if (estado.modo === 'mesa' && !M.norte) $('frase').textContent += ' Sin norte fijado, la sombra puede no caer hacia el lado real.';
+  estado.frase = $('frase').textContent;
   // el mismo momento en el visor: #m-AAAAMMDD-HHMM&vista=aerea (y la lente de sol directo si está puesta)
   const f = S.fecha, m0 = Math.round(S.min);
   const href = `${VISOR}#m-${f.y}${dos(f.m)}${dos(f.d)}-${dos(Math.floor(m0 / 60))}${dos(m0 % 60)}${S.lente ? '&lente=sol&modo=directa' : ''}&vista=aerea`;
@@ -182,7 +223,7 @@ const alternar = (id, clave, fn) => $(id).addEventListener('click', () => {
 alternar('b-persona', 'persona', si => { S.persona = si; persona.visible = si; actualizar(); });
 alternar('b-norte', 'norte', si => { S.norte = si; norte.visible = si; actualizar(); });
 alternar('b-sol', 'lente', ponerLente);
-$('b-escala').addEventListener('click', () => ponerEscala(SIGUIENTE[S.escala]));
+$('b-escala').addEventListener('click', () => ponerEscala((estado.modo === 'mesa' ? SIGUIENTE_MESA : SIGUIENTE)[S.escala], true));
 
 // el deslizador arranca en la hora de ahora (redondeada a 10 min), para comparar con una sombra real; fuera de su rango
 // (de 5:50 a 18:50, lo que dura el día en Panamá con un margen), a las 15:00
@@ -193,20 +234,34 @@ ponerEscala(ESCALA);
 
 /** Medidas para las pruebas: el tamaño del modelo en la escena, la altura de la persona y el giro de la flecha. */
 estado.medir = () => {
-  mundo.updateMatrixWorld(true);
-  const b = modelo ? new THREE.Box3().setFromObject(modelo) : null, bp = new THREE.Box3().setFromObject(persona, true);
-  return { modelo: b && b.getSize(new THREE.Vector3()).toArray(), persona: bp.max.y - bp.min.y, norte: norte.userData.angulo, nortePapel: nortePapel() };
+  scene.updateMatrixWorld(true);
+  const enEscena = () => { const b = modelo ? new THREE.Box3().setFromObject(modelo) : null, bp = new THREE.Box3().setFromObject(persona, true);
+    return { modelo: b && b.getSize(new THREE.Vector3()).toArray(), persona: bp.max.y - bp.min.y }; };
+  const real = enEscena();                                 // en el mundo real (en la mesa, ya escalado)
+  const ps = sol.getWorldPosition(new THREE.Vector3()), pt = sol.target.getWorldPosition(new THREE.Vector3());
+  const centroReal = modelo ? new THREE.Box3().setFromObject(modelo.getObjectByName('arquitectura') ?? modelo).getCenter(new THREE.Vector3()).toArray() : null;
+  // y en la escena (en metros del sitio): con `mundo` en el origen un momento, y se devuelve como estaba
+  const m0 = mundo.matrixWorld.clone(); mundo.matrixWorld.identity(); mundo.children.forEach(c => c.updateMatrixWorld(true));
+  const r = enEscena(); mundo.matrixWorld.copy(m0); mundo.children.forEach(c => c.updateMatrixWorld(true));
+  return { ...r, modeloReal: real.modelo, personaReal: real.persona, solReal: ps.sub(pt).normalize().toArray(), centroReal,
+    norte: norte.userData.angulo, nortePapel: nortePapel() };
 };
 
 let cargaModelo = null;
 function cargarModelo() {
   cargaModelo ??= cargar('./modelo', EDIFICIO).then(m => {
-    modelo = m; escalable.add(m);
-    for (const g of m.children) g.traverse(o => { o.userData.grupo = g.name; });
+    // las medidas, antes de colgarlo de la escena: así salen en metros del sitio, sin la escala de la mesa
+    m.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(m.getObjectByName('arquitectura')).union(new THREE.Box3().setFromObject(m.getObjectByName('cubiertas')));
+    dimEdificio = caja.getSize(new THREE.Vector3()).toArray(); centroEdificio = caja.getCenter(new THREE.Vector3());
+    dimTodo = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).toArray();
     // la persona, delante de la fachada sureste (+z de la escena, hacia la calle), a 3,5 m de la pared (fuera del alero,
     // para que se vea desde arriba) y a la izquierda de la escalera de la entrada, que empieza en x ≈ 10 m
     const b = new THREE.Box3().setFromObject(m.getObjectByName('arquitectura'));
     persona.position.set(7, 0, b.max.z + 3.5);
+    modelo = m; escalable.add(m);
+    for (const g of m.children) g.traverse(o => { o.userData.grupo = g.name; });
+    if (estado.modo === 'mesa') { centrarEnMesa(); ponerEscala(S.escala); }
     if (S.lente) ponerLente(true);
     return m;
   }).catch(e => { cargaModelo = null; throw e; });      // si falla, «Intentar de nuevo» lo vuelve a pedir
@@ -215,10 +270,12 @@ function cargarModelo() {
 
 // ---------- dibujo, hasta 30 cuadros por segundo: alcanza y no calienta el celular ----------
 let camActiva = camera, orbita = null, ultimo = 0;
-function bucle(t) {
-  if (t - ultimo < 1000 / 31) return;
-  ultimo = t; estado.cuadros++;
+function bucle(t, frame) {
+  if (frame) cuadroMesa(frame);                            // en la mesa se dibuja cada cuadro que pide WebXR
+  else { if (t - ultimo < 1000 / 31) return; ultimo = t; }
+  estado.cuadros++;
   orbita?.update();
+  scene.updateMatrixWorld(); uLente.uDeMundo.value.copy(mundo.matrixWorld).invert();
   renderer.render(scene, camActiva);
 }
 
@@ -227,9 +284,21 @@ let video, controller, postMatrix;
 const papel = matrizPapel();
 const _m = new THREE.Matrix4();
 
+// si la tarjeta se pierde un momento (una mano encima, un reflejo, un movimiento rápido), el edificio se queda donde estaba
+// 0,8 s antes de ocultarse: así un corte breve no lo hace parpadear
+const MANTENER_MS = 800;
+let ocultar = 0;
 function pose(worldMatrix) {
   if (estado.modo !== 'ar') return;
-  if (worldMatrix === null) { if (estado.encontrado) buscandoDesde = performance.now(); mundo.visible = false; aviso(true); estado.encontrado = false; return; }
+  if (worldMatrix === null) {
+    clearTimeout(ocultar);
+    if (estado.encontrado && !estado.pausado) {
+      buscandoDesde = performance.now();
+      ocultar = setTimeout(() => { if (!estado.encontrado) { mundo.visible = false; aviso(true); } }, MANTENER_MS);
+    } else { if (estado.encontrado) buscandoDesde = performance.now(); mundo.visible = false; aviso(true); }
+    estado.encontrado = false; return;
+  }
+  clearTimeout(ocultar);
   _m.fromArray(worldMatrix).multiply(postMatrix).multiply(papel);   // escena (m) → cámara
   camera.matrix.copy(_m).invert(); camera.updateMatrixWorld(true);
   const e = camera.matrix.elements;                       // posición de la cámara, para medir el temblor en ar/probar.mjs
@@ -247,12 +316,12 @@ function vigilarBusqueda() {
   reloj = setInterval(() => {
     if (estado.modo !== 'ar') { clearInterval(reloj); return; }
     const ayuda = !estado.encontrado && !estado.pausado && performance.now() - buscandoDesde >= AYUDA_MS;
-    $('aviso-txt').textContent = ayuda ? '¿No aparece? Aleja el celular hasta que se vea toda la hoja, sin reflejos ni tu sombra encima.' : AVISO;
+    if (estado.modo === 'ar') $('aviso-txt').textContent = ayuda ? '¿No aparece? Aleja el celular hasta que se vea toda la hoja, sin reflejos ni tu sombra encima.' : AVISO;
     if (ayuda && !estado.ayuda) { estado.ayuda = true; $('b-sin-camara').hidden = false; }
   }, 250);
 }
 function pararCamara() {
-  clearInterval(reloj);
+  clearInterval(reloj); clearTimeout(ocultar);
   controller?.stopProcessVideo(); controller = null;
   video?.srcObject?.getTracks().forEach(t => t.stop());
   if (video) { video.srcObject = null; video.remove(); }
@@ -280,10 +349,12 @@ function ajustar() {
 }
 addEventListener('resize', ajustar);
 
-function mostrarError(e) {
+function mostrarError(e, mesa = false) {
   console.error(e);
   estado.fase = 'error'; estado.errores.push(String(e?.message ?? e));
-  const msg = e?.name === 'NotAllowedError' ? 'El celular no dio permiso para usar la cámara. Puedes darlo en los ajustes del navegador y volver a intentar, o ver el modelo sin cámara. En iPhone: toca «aA» en la barra de direcciones, Configuración del sitio web, Cámara, Permitir.'
+  const msg = mesa && (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') ? 'El celular no dio permiso para usar la cámara. En Chrome: Más (⋮), Configuración, Configuración de sitios, Cámara, este sitio, Permitir. Después vuelve a intentar, o mira el modelo sin cámara.'
+    : mesa && e?.name === 'NotSupportedError' ? 'Este celular no puede poner modelos sobre la mesa desde el navegador. Puedes verlo sin cámara, o usar la tarjeta impresa.'
+    : e?.name === 'NotAllowedError' ? 'El celular no dio permiso para usar la cámara. Puedes darlo en los ajustes del navegador y volver a intentar, o ver el modelo sin cámara. En iPhone: toca «aA» en la barra de direcciones, Configuración del sitio web, Cámara, Permitir.'
     : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? 'No encontramos una cámara en este aparato. Puedes ver el modelo sin cámara.'
     : e?.name === 'NotReadableError' ? 'Otra aplicación está usando la cámara. Ciérrala y vuelve a intentar.'
     : e?.message === 'sin-camara' ? 'Este navegador no deja usar la cámara. Abre el enlace en Safari o Chrome, no dentro de WhatsApp ni Instagram.'
@@ -291,6 +362,8 @@ function mostrarError(e) {
   $('inicio').hidden = false; $('panel').hidden = true;
   $('error').textContent = msg; $('error').hidden = false;
   $('empezar').disabled = false; $('empezar').textContent = 'Intentar de nuevo'; $('sin-camara').disabled = false;
+  // a la vista y con el foco: antes quedaba bajo el pliegue y solo se veía que el botón cambiaba
+  $('error').scrollIntoView({ block: 'center' }); $('error').focus({ preventScroll: true });
 }
 
 async function empezar() {
@@ -332,7 +405,7 @@ async function empezar() {
     controller.dummyRun(video);
     if (!document.hidden) controller.processVideo(video);
 
-    $('inicio').hidden = true; $('panel').hidden = false; aviso(true); $('fecha').focus();
+    $('inicio').hidden = true; $('panel').hidden = false; aviso(true); if (!tactil) $('fecha').focus();
     estado.fase = 'rastreando'; vigilarBusqueda(); actualizar();
     if (!document.hidden) renderer.setAnimationLoop(bucle);
   } catch (e) {
@@ -350,14 +423,14 @@ async function sinCamara() {
     $('sin-camara').textContent = 'Cargando el edificio…';
     renderer.setAnimationLoop(null); pararCamara();                  // si viene de la AR, se apaga la cámara y MindAR
     const [{ OrbitControls }, , tex] = await Promise.all([
-      import('three/addons/controls/OrbitControls.js'), cargarModelo(), new THREE.TextureLoader().loadAsync('./tarjeta/plano.png')]);
+      import('three/addons/controls/OrbitControls.js'), cargarModelo(), new THREE.TextureLoader().loadAsync('./tarjeta/plano.webp')]);   // el mismo plano en WebP: 0,3 MB en vez de 2,4
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const hoja = new THREE.Mesh(new THREE.PlaneGeometry(PLANO_M[0], PLANO_M[1]), new THREE.MeshBasicMaterial({ map: tex }));
     hoja.rotation.x = -Math.PI / 2; hoja.position.set(CENTRO[0], -0.05, CENTRO[1]); hoja.name = 'tarjeta-virtual'; mundo.add(hoja);
     document.body.classList.add('sin-camara');
     if (!renderer.domElement.parentNode) contenedor.appendChild(renderer.domElement);
     camActiva = new THREE.PerspectiveCamera(40, 1, 0.5, 3000);
-    $('inicio').hidden = true; $('panel').hidden = false; aviso(false); $('fecha').focus();
+    $('inicio').hidden = true; $('panel').hidden = false; aviso(false); if (!tactil) $('fecha').focus();
     orbita?.dispose(); orbita = null; vistaVertical = null; tocado = false;
     const dist = encuadre(contenedor.clientWidth, contenedor.clientHeight);
     orbita = new OrbitControls(camActiva, renderer.domElement);
@@ -380,7 +453,9 @@ async function sinCamara() {
 const objetivo = new THREE.Vector3(), _p = new THREE.Vector3();
 let vistaVertical = null, distVista = 0, tocado = false;
 function encuadre(W, H, rehacer = false) {
-  const r = $('panel').getBoundingClientRect(), abajo = r.top > H / 2;
+  // el panel va abajo cuando ocupa casi todo el ancho (en el apaisado va a la derecha, de 300 px). Antes se decidía por su
+  // borde de arriba (r.top > H / 2): con la leyenda de la lente Sol el panel pasaba de media pantalla y el edificio quedaba detrás
+  const r = $('panel').getBoundingClientRect(), abajo = r.width > W * 0.6;
   const libreW = abajo ? W : W - r.width - 12, libreH = abajo ? H - r.height - 12 : H;
   camActiva.aspect = W / H;
   camActiva.setViewOffset(W, H, abajo ? 0 : (W - libreW) / 2, abajo ? (H - libreH) / 2 : 0, W, H);
@@ -411,7 +486,9 @@ function encuadre(W, H, rehacer = false) {
   distVista = vertical ? dE : Math.min(dH, dE * 1.15);
   camActiva.position.copy(objetivo).addScaledVector(dir, distVista); camActiva.lookAt(objetivo);
   if (orbita) { orbita.target.copy(objetivo); orbita.update(); }
-  estado.vista = { vertical, distancia: distVista };
+  estado.vista = { vertical, distancia: distVista, abajo };
+  // para la prueba: dónde cae en la pantalla el centro del edificio (que no quede detrás del panel)
+  estado.centroEnPantalla = () => { _p.copy(objetivo).project(camActiva); return [(_p.x + 1) / 2 * W, (1 - _p.y) / 2 * H]; };
   return distVista;
 }
 
@@ -444,9 +521,171 @@ async function reanudar() {
   estado.pausado = false;
   renderer.setAnimationLoop(bucle);
 }
-document.addEventListener('visibilitychange', () => { document.hidden ? pausar() : reanudar(); });
+document.addEventListener('visibilitychange', () => { if (estado.modo === 'mesa') return; document.hidden ? pausar() : reanudar(); });   // la sesión WebXR se pausa sola
 
-$('empezar').addEventListener('click', empezar);
+// ---------- sobre la mesa, sin tarjeta: WebXR immersive-ar con hit-test (Chrome en Android) ----------
+// La escena no cambia: `mundo` pasa a colgar de `mesaG`, corrido para que el centro del 106 (paredes y techo) quede en el origen. `mesaG` va
+// donde el hit-test encuentra la mesa, achicado a 1:200 y girado (theta) para que el norte de la escena caiga sobre el norte real.
+const reticula = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.04, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xefe9de }));
+reticula.matrixAutoUpdate = false; reticula.visible = false; reticula.name = 'reticula'; scene.add(reticula);
+const angXZ = v => Math.atan2(-v.z, v.x);                  // ángulo en el plano del piso, antihorario visto desde arriba (como rotation.y)
+const NORTE_ESCENA = (() => { const n = vectorSol(0, 0); return new THREE.Vector3(n.x, 0, n.z); })();
+
+// brújula del celular (deviceorientationabsolute, Chrome en Android): rumbo de la cámara trasera, en grados desde el norte.
+// Con alfa, beta y gamma (W3C, marco este-norte-arriba) la cámara mira hacia −Z del aparato: −(tercera columna de R).
+// Por verificar en el aparato: si Chrome entrega estos eventos durante la sesión WebXR. Si no llegan, el norte se fija a mano.
+let brujula = null;
+function enOrientacion(e) {
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  const [a, b, g] = [e.alpha * rad, e.beta * rad, e.gamma * rad];
+  const este = -(Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
+  const nor = -(Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
+  brujula = { h: ((Math.atan2(este, nor) / rad) + 360) % 360, horizontal: Math.hypot(este, nor), t: performance.now() };
+  estado.brujula = brujula;
+  if (estado.fase === 'norte') textoNorte();
+}
+const brujulaLista = () => brujula && brujula.horizontal > 0.4 && performance.now() - brujula.t < 1000;
+function textoNorte() {
+  $('norte-txt').textContent = brujulaLista()
+    ? `La brújula del celular dice que la cámara apunta a ${num(brujula.h)}° (el norte magnético es 0°). Toca «Fijar el norte» y el modelo se gira solo. La brújula se orienta por el campo magnético, así que puede desviarse: si puedes, compárala con otra brújula.`
+    : brujula && performance.now() - brujula.t < 1000
+      ? 'Levanta un poco el celular, que la cámara mire hacia adelante y no al piso, y toca «Fijar el norte».'
+      : 'Apunta la cámara hacia el norte (búscalo antes en la brújula del celular) y toca «Fijar el norte».';
+}
+
+async function ponerEnMesa() {
+  $('empezar').disabled = true; $('sin-camara').disabled = true; $('error').hidden = true;
+  estado.modo = 'mesa'; estado.fase = 'camara';
+  let sesion;
+  try {
+    // se pide primero, con el toque todavía vigente: si antes se espera el modelo, el navegador puede negar la sesión
+    sesion = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('capa') } });
+  } catch (e) { estado.modo = null; mostrarError(e, true); return; }
+  try {
+    M.sesion = sesion; M.norte = null; M.hit = false;
+    sesion.addEventListener('end', finMesa, { once: true });
+    renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(sesion);
+    M.viewer = await sesion.requestReferenceSpace('viewer');
+    M.fuente = await sesion.requestHitTestSource({ space: M.viewer });
+    sesion.addEventListener('select', tocarMesa);
+    if (!renderer.domElement.parentNode) contenedor.appendChild(renderer.domElement);
+    mesaG.add(mundo); centrarEnMesa(); mundo.visible = false;
+    ponerEscala(ESCALA_MESA);
+    $('inicio').hidden = true; document.body.classList.add('en-mesa');
+    $('b-salir').hidden = false; $('b-visor').hidden = true; $('b-mover').hidden = false;
+    addEventListener('deviceorientationabsolute', enOrientacion);
+    pasoNorte();
+    renderer.setAnimationLoop(bucle);
+    cargarModelo().catch(e => { mostrarError(e, true); sesion.end().catch(() => {}); });
+  } catch (e) {
+    mostrarError(e, true);
+    sesion.end().catch(() => {});
+  }
+}
+
+function pasoNorte() {
+  estado.fase = 'norte';
+  $('paso-norte').hidden = false; $('panel').hidden = true; aviso(false);
+  mundo.visible = false; reticula.visible = false;
+  textoNorte();
+  if (!tactil) $('b-norte-ok').focus();
+}
+function fijarNorte(conNorte) {
+  // theta lleva el norte de la escena al norte real: el de la brújula (la cámara gira h grados desde el norte, así que el
+  // norte queda h grados a su izquierda) o, sin brújula, adonde apunta la cámara. Sin norte, arriba de la tarjeta queda adelante.
+  const fwd = M.fwd, phiCam = angXZ(fwd);
+  if (conNorte) {
+    const conBrujula = brujulaLista();
+    M.norte = conBrujula ? 'brujula' : 'mano';
+    M.theta = phiCam + (conBrujula ? brujula.h * rad : 0) - angXZ(NORTE_ESCENA);
+  } else { M.norte = null; M.theta = phiCam - angXZ(new THREE.Vector3(0, 0, -1)); }
+  mesaG.rotation.set(0, M.theta, 0);
+  ponerSobreMesa();
+}
+function ponerSobreMesa() {
+  estado.fase = 'poner'; M.desde = performance.now();
+  $('paso-norte').hidden = true; $('panel').hidden = true;
+  $('aviso-txt').textContent = 'Mueve el celular despacio sobre la mesa hasta que aparezca el anillo.'; aviso(true);
+  actualizar();
+}
+function tocarMesa() {
+  if (estado.fase !== 'poner' || !M.hit || !modelo) return;
+  estado.fase = 'mesa'; reticula.visible = false; mundo.visible = true;
+  aviso(false); $('panel').hidden = false;
+  estado.mesa = { fase: estado.fase, hit: M.hit, pos: mesaG.position.toArray(), theta: M.theta, norte: M.norte };
+  actualizar();
+}
+// cada cuadro de la sesión: hacia dónde mira la cámara y, mientras se busca la mesa, dónde la encuentra el hit-test
+function cuadroMesa(frame) {
+  const ref = renderer.xr.getReferenceSpace(), vp = ref && frame.getViewerPose(ref);
+  if (vp) { const m = vp.transform.matrix; const f = new THREE.Vector3(-m[8], 0, -m[10]); if (f.lengthSq() > 1e-4) M.fwd.copy(f.normalize()); }
+  if (estado.fase !== 'poner' || !M.fuente) return;
+  const r = frame.getHitTestResults(M.fuente);
+  M.hit = r.length > 0;
+  if (M.hit) {
+    reticula.matrix.fromArray(r[0].getPose(ref).transform.matrix);
+    mesaG.position.setFromMatrixPosition(reticula.matrix);
+  }
+  reticula.visible = M.hit; mundo.visible = M.hit && !!modelo;
+  const lento = performance.now() - M.desde > AYUDA_MS;
+  $('aviso-txt').textContent = !modelo ? 'Cargando el edificio…' : M.hit ? 'Toca la pantalla para dejar el edificio aquí.'
+    : lento ? '¿No aparece el anillo? Busca más luz o una superficie con algo de dibujo: una mesa lisa y blanca le cuesta al celular.'
+    : 'Mueve el celular despacio sobre la mesa hasta que aparezca el anillo.';
+  estado.mesa = { fase: estado.fase, hit: M.hit, pos: mesaG.position.toArray(), theta: M.theta, norte: M.norte };
+}
+function finMesa() {
+  M.fuente?.cancel?.(); M.fuente = null; M.sesion = null; M.viewer = null; M.hit = false;
+  removeEventListener('deviceorientationabsolute', enOrientacion);
+  renderer.setAnimationLoop(null); renderer.xr.enabled = false;
+  scene.add(mundo); mundo.position.set(0, 0, 0); mundo.visible = false;
+  mesaG.position.set(0, 0, 0); mesaG.rotation.set(0, 0, 0); reticula.visible = false;
+  document.body.classList.remove('en-mesa');
+  $('b-salir').hidden = true; $('b-visor').hidden = false; $('b-mover').hidden = true;
+  $('paso-norte').hidden = true; $('panel').hidden = true; aviso(false);
+  const habiaError = estado.fase === 'error';
+  estado.modo = null; ponerEscala(ESCALA);
+  if (!habiaError) estado.fase = 'inicio';
+  $('inicio').hidden = false; $('empezar').disabled = false; $('sin-camara').disabled = false;
+  if (!habiaError) $('empezar').textContent = 'Poner en la mesa';
+  ajustar();
+}
+$('b-norte-ok').addEventListener('click', () => fijarNorte(true));
+$('b-norte-no').addEventListener('click', () => fijarNorte(false));
+$('b-mover').addEventListener('click', ponerSobreMesa);
+$('b-salir').addEventListener('click', () => M.sesion?.end());
+// un toque sobre los botones de la capa no cuenta como toque en la escena (no deja el edificio donde se tocó)
+$('capa').addEventListener('beforexrselect', e => { if (e.target.closest('button, a, input, select, .panel')) e.preventDefault(); });
+
+// ---------- inicio: qué puede hacer este aparato ----------
+// mesa: WebXR immersive-ar (Chrome en Android) · quicklook: iPhone o iPad (sin WebXR) · sin-ar: computador u otro ·
+// tarjeta: la tarjeta impresa con MindAR, solo con ?tarjeta=1
+const IOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const ENTRADA = {
+  mesa: 'Con el celular, el edificio aparece en 3D sobre una mesa de verdad, a escala 1:200, con la sombra del sol en la fecha y la hora que elijas.',
+  quicklook: 'En iPhone y iPad el edificio se pone sobre la mesa con Quick Look, de Apple. Quick Look usa su propia luz y no la del sol, así que esa sombra no es un dato. Para ver el sol de una fecha y una hora, míralo sin cámara.',
+  'sin-ar': 'Para ponerlo sobre una mesa, abre esta página en Chrome en un celular Android compatible con ARCore, o en Safari en un iPhone. Aquí puedes verlo sin cámara, con el sol de la fecha y la hora que elijas.',
+  // Android sin WebXR de AR: Chrome solo lo da en los celulares compatibles con ARCore (o dentro de otra aplicación)
+  android: 'Este navegador no puede poner modelos sobre la mesa. Hace falta un celular compatible con ARCore, de Google, con Chrome y los Servicios de Google Play para RA. Aquí puedes verlo sin cámara, con el sol de la fecha y la hora que elijas, o usar la tarjeta impresa.',
+  tarjeta: 'Con la tarjeta impresa, el edificio aparece en 3D sobre el plano, con la sombra del sol en la fecha y la hora que elijas.',
+};
+async function decidir() {
+  let xr = false;
+  if (!TARJETA) try { xr = !!(await navigator.xr?.isSessionSupported('immersive-ar')); } catch { xr = false; }
+  const c = estado.capacidad = TARJETA ? 'tarjeta' : xr ? 'mesa' : IOS ? 'quicklook' : 'sin-ar';
+  $('entrada').textContent = ENTRADA[c === 'sin-ar' && /Android/.test(ua) ? 'android' : c];
+  $('fig-tarjeta').hidden = c !== 'tarjeta'; $('fig-mesa').hidden = c === 'tarjeta';
+  $('pasos-tarjeta').hidden = c !== 'tarjeta'; $('pasos-mesa').hidden = c !== 'mesa';
+  $('extra-tarjeta').hidden = c !== 'tarjeta'; $('extra-mesa').hidden = c === 'tarjeta';
+  $('empezar').hidden = c !== 'mesa' && c !== 'tarjeta';
+  $('empezar').textContent = c === 'tarjeta' ? 'Abrir la cámara' : 'Poner en la mesa';
+  $('b-quicklook').hidden = c !== 'quicklook';
+  $('sin-camara').classList.toggle('principal', c === 'sin-ar');
+  if (c === 'tarjeta') $('aviso-txt').textContent = AVISO;
+  $('botones').hidden = false;
+}
+$('empezar').addEventListener('click', () => estado.capacidad === 'mesa' ? ponerEnMesa() : empezar());
 $('sin-camara').addEventListener('click', sinCamara);
 $('b-sin-camara').addEventListener('click', sinCamara);
 actualizar();
+decidir();

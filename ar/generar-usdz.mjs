@@ -32,7 +32,7 @@ const { mergeGeometries } = await import(path.join(nm, 'examples', 'jsm', 'utils
 const { unzipSync } = await import(path.join(nm, 'examples', 'jsm', 'libs', 'fflate.module.js'));
 
 const arg = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')));
-const ESCALA = Number(arg.escala ?? 200);                 // 1:200: el conjunto (68,9 × 43,6 m, con la entrada y el letrero) queda de 34 × 22 cm
+const ESCALA = Number(arg.escala ?? 200);                 // 1:200: el conjunto (68,9 × 30,8 m, con la entrada y el letrero) queda de 34 × 15 cm (corregido el 2 dic 2026: decía 43,6 m y 22 cm)
 const SALIDA = path.resolve(raiz, arg.salida ?? 'ar/quicklook/edificio-106.usdz');
 const GRUPOS = ['arquitectura', 'cubiertas', 'detalles', 'entrada', 'ventanas'];   // los mismos que EDIFICIO en escena-ar.js
 const OPACIDAD_VIDRIO = 0.35;

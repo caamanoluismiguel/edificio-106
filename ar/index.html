@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Edificio 106 en AR</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Realidad aumentada del Edificio 106: con el celular, el edificio aparece en 3D sobre el plano de la tarjeta impresa, con la sombra de hoy.">
+<meta name="description" content="Realidad aumentada del Edificio 106: con el celular, el edificio aparece en 3D sobre una mesa, con la sombra del sol a la hora que elijas.">
 <link rel="icon" href="../img/icono-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="../img/icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
@@ -138,6 +138,29 @@
     .panel { left: auto; top: max(12px, env(safe-area-inset-top)); bottom: auto; width: 300px; max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); margin: 0; overflow-y: auto; }
     .aviso { right: calc(324px + env(safe-area-inset-right)); }
   }
+  /* lo que va encima de la cámara: en la mesa (WebXR) es la capa del DOM que Chrome muestra sobre el video */
+  #capa { position: fixed; inset: 0; z-index: 3; pointer-events: none; background: transparent; }
+  #capa > * { pointer-events: auto; }
+  #capa > .aviso { pointer-events: none; }
+  body.en-mesa .aviso { top: calc(max(12px, env(safe-area-inset-top)) + 56px); }   /* debajo de «Salir» */
+  .frase { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--cal); }
+  .salir { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); min-height: 44px; padding: 0 16px;
+    border-radius: 999px; border: 1px solid var(--linea-2); background: var(--velo); font-size: 15px; font-weight: 600; }
+  .paso .fila button { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--linea-2); background: transparent; font-size: 15px; font-weight: 600; }
+  .paso .fila .principal { background: var(--sol); border-color: var(--sol); color: var(--sol-tinta); }
+  .inicio .entrada { color: var(--cal); }
+  .botones a.principal { min-height: 50px; padding: 0 22px; border-radius: 999px; font-size: 16px; font-weight: 600; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    text-align: center; text-decoration: none; background: var(--sol); border: 1px solid var(--sol); color: var(--sol-tinta); }
+  .mesa img.plana { transform: none; box-shadow: none; border-radius: 12px; }
+  /* en el celular vertical, el título y los botones primero; la imagen va después, para que «Poner en la mesa» se vea sin bajar */
+  @media (max-width: 759px) and (orientation: portrait) {
+    .portada { display: flex; flex-direction: column; justify-content: flex-start; gap: 18px; }
+    .portada .mesa { order: 2; }
+    .mesa img { max-width: 240px; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .salir { right: calc(324px + env(safe-area-inset-right)); }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -154,13 +177,18 @@
       <a class="volver" href="../"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver al visor</a>
     </div>
     <div class="portada">
-      <figure class="mesa">
-        <img src="tarjeta/tarjeta.png" width="2112" height="1632" decoding="async" alt="La tarjeta impresa: el plano del sitio visto desde arriba, con el código QR, la escala y la flecha del norte.">
+      <figure class="mesa" id="fig-mesa">
+        <img class="plana" src="quicklook/vista.jpg" width="620" height="380" decoding="async" alt="El Edificio 106 visto desde arriba, con la cubierta de tejas y la entrada.">
+        <figcaption>El modelo que se pone sobre la mesa</figcaption>
+      </figure>
+      <figure class="mesa" id="fig-tarjeta" hidden>
+        <img src="tarjeta/tarjeta.webp" width="2112" height="1632" decoding="async" alt="La tarjeta impresa: el plano del sitio visto desde arriba, con el código QR, la escala y la flecha del norte.">
         <figcaption>La tarjeta impresa, plano a 1:320</figcaption>
       </figure>
       <div class="texto">
         <p class="antetitulo">Realidad aumentada</p>
         <h1>Edificio 106 sobre la mesa</h1>
+        <p class="entrada" id="entrada"></p>
         <div class="alerta" id="en-app" role="alert" hidden>
           <b>Abre este enlace en Safari o Chrome</b>
           <p id="en-app-txt">Dentro de esta aplicación la cámara suele no funcionar. Toca el menú de la aplicación y elige abrir en el navegador, o copia el enlace y pégalo en Safari o Chrome.</p>
@@ -168,26 +196,46 @@
           <input id="enlace" type="text" readonly hidden aria-label="Enlace de esta página">
           <p id="copiado" role="status" hidden>Enlace copiado. Pégalo en Safari o Chrome.</p>
         </div>
-        <ol class="pasos">
-          <li>Pon la tarjeta impresa sobre una mesa con buena luz.</li>
-          <li>Gira la tarjeta hasta que la flecha N apunte al norte (sirve la brújula del celular). Así, a la hora de ahora, la sombra del modelo cae hacia el mismo lado que la sombra real.</li>
-          <li>Toca «Abrir la cámara». El celular te pide permiso: acéptalo y apunta al plano entero.</li>
-        </ol>
-        <div class="botones">
-          <button id="empezar" class="principal" type="button">Abrir la cámara</button>
+        <div class="botones" id="botones" hidden>
+          <button id="empezar" class="principal" type="button" hidden>Poner en la mesa</button>
+          <a id="b-quicklook" class="principal" href="quicklook/" hidden>Ponerlo en la mesa con Quick Look</a>
           <button id="sin-camara" type="button">Ver sin cámara</button>
         </div>
-        <p id="error" role="alert" hidden></p>
-        <div class="extra">
+        <p id="error" role="alert" tabindex="-1" hidden></p>
+        <ol class="pasos" id="pasos-mesa" hidden>
+          <li>Busca una mesa con buena luz y con algo de dibujo o textura: una superficie lisa y blanca le cuesta al celular.</li>
+          <li>El celular te pide permiso para la cámara: acéptalo. Después fija el norte, para que la sombra del modelo caiga hacia el mismo lado que la real.</li>
+          <li>Mueve el celular despacio sobre la mesa hasta que aparezca el anillo, y toca la pantalla para dejar el edificio.</li>
+        </ol>
+        <ol class="pasos" id="pasos-tarjeta" hidden>
+          <li>Pon la tarjeta impresa sobre una mesa con buena luz.</li>
+          <li>Gira la tarjeta hasta que la flecha N apunte al norte (sirve la brújula del celular). Así, a la hora de ahora, la sombra del modelo cae hacia el mismo lado que la sombra real.</li>
+          <li>Toca «Abrir la cámara». El celular te pide permiso: acéptalo y apunta a la hoja entera. Cuando aparezca el edificio, puedes acercarte.</li>
+        </ol>
+        <div class="extra" id="extra-mesa" hidden>
+          <p>¿Tienes la tarjeta impresa? <a href="?tarjeta=1">Úsala aquí</a>.</p>
+        </div>
+        <div class="extra" id="extra-tarjeta" hidden>
           <p>¿No tienes la tarjeta? <a href="tarjeta/tarjeta.pdf" download="Edificio-106-tarjeta.pdf">Descárgala (PDF)</a> e imprímela en A4 o carta al 100 %, o ábrela en la pantalla del computador.</p>
-          <p>¿Tienes iPhone o iPad? También puedes <a href="quicklook/">ponerlo sobre la mesa sin tarjeta</a>.</p>
+          <p>¿Prefieres sin tarjeta? <a href="./">Ponlo directo sobre la mesa</a>.</p>
         </div>
       </div>
     </div>
   </div>
 </div>
-<div class="aviso" id="aviso" role="status" hidden><p id="aviso-txt">Apunta al plano entero de la tarjeta</p></div>
+<div id="capa">
+<div class="aviso" id="aviso" role="status" hidden><p id="aviso-txt">Apunta a la hoja entera de la tarjeta</p></div>
+<button type="button" id="b-salir" class="salir" hidden>Salir</button>
+<div class="panel paso" id="paso-norte" hidden>
+  <p class="frase">Fija el norte</p>
+  <p class="nota" id="norte-txt"></p>
+  <div class="fila">
+    <button type="button" id="b-norte-ok" class="principal">Fijar el norte</button>
+    <button type="button" id="b-norte-no">Seguir sin norte</button>
+  </div>
+</div>
 <div class="panel" id="panel" hidden>
+  <p class="frase" id="frase"></p>
   <div class="leyenda" id="leyenda" hidden>
     <span class="t">Sol directo sobre cada pared (coseno de incidencia, cielo despejado)</span>
     <div class="franjas" id="franjas" aria-hidden="true"></div>
@@ -201,13 +249,15 @@
   <input id="hora" type="range" min="350" max="1130" step="10" value="900" aria-label="Hora" aria-valuetext="15:00">
   <div class="herramientas" role="group" aria-label="Herramientas">
     <button type="button" id="b-persona" aria-pressed="false" title="Una persona de 1,70 m junto al edificio">Persona</button>
-    <button type="button" id="b-norte" aria-pressed="false" title="Flecha del norte sobre el papel">Norte</button>
+    <button type="button" id="b-norte" aria-pressed="false" title="Flecha del norte junto al edificio">Norte</button>
     <button type="button" id="b-sol" aria-pressed="false" title="Colorea las superficies según el sol directo">Sol</button>
-    <button type="button" id="b-escala" title="Cambia el tamaño del modelo sobre la tarjeta" aria-label="Escala 1:320. Toca para cambiar a 1:200">1:320</button>
+    <button type="button" id="b-escala" title="Cambia el tamaño del modelo" aria-label="Escala 1:320. Toca para cambiar a 1:200">1:320</button>
     <a id="b-visor" class="boton" href="../" target="_blank" rel="noopener" aria-label="Abrir en el visor con esta fecha y hora">Visor</a>
+    <button type="button" id="b-mover" hidden title="Vuelve a buscar la mesa para poner el edificio en otro lugar">Mover</button>
   </div>
   <p class="nota" id="escala-nota" hidden></p>
   <button type="button" id="b-sin-camara" class="ver-sin-camara" hidden>Ver sin cámara</button>
+</div>
 </div>
 </main>
 <script type="module" src="./ar.js"></script>

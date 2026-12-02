@@ -4,7 +4,7 @@ Una maqueta digital del Edificio 106 de Isthmus, en Ciudad del Saber (la antigua
 
 **Ver el visor:** https://caamanoluismiguel.github.io/edificio-106/
 
-**El edificio sobre tu mesa:** en el visor, «Capas» › «Ver en la mesa (realidad aumentada)» trae una tarjeta para imprimir. Con el celular, el edificio aparece en 3D sobre el plano, con la sombra de hoy.
+**El edificio sobre tu mesa:** en el visor, «Capas» › «Ver en la mesa (realidad aumentada)». Con el celular, el edificio aparece en 3D sobre una mesa, sin tarjeta, con la sombra del sol en la fecha y la hora que elijas.
 
 Proyecto académico experimental. No es un sitio oficial de Isthmus ni de Ciudad del Saber.
 
@@ -27,7 +27,7 @@ Algunos resultados que salen del propio visor, con su momento para verlo en la e
 - **¿Qué quieres ver?** Cómo se ve; Sol en fachadas (la radiación que incide en cada punto, con la sombra real de los aleros, la de los árboles aproximados y la de los vecinos); Lluvia en fachadas (lluvia con viento según ISO 15927-3); Viento (rosa de vientos por temporada); Sombras del día (la sombra de cada hora sobre el terreno); Partes y medidas (el nombre de cada parte del edificio, qué es y qué hace, con una persona de 1,70 m para comparar). Cada una explica qué se ve, cómo leerlo, sus límites y cómo se calcula.
 - **Confort:** la carta psicrométrica con cada hora de 2001 a 2025 sobre las zonas de Givoni y el modelo adaptativo de ASHRAE 55, el UTCI al sol y a la sombra, y «A esta hora conviene»: qué conviene abrir, tapar o ventilar a esa hora según el clima de afuera, con la fuente de cada regla.
 - **Para la lámina:** guardar la escena en PNG a 2.400 px con un pie y un código QR, o copiar el enlace exacto del momento (fecha, hora, forma de ver y encuadre).
-- **Ver en la mesa (realidad aumentada):** la tarjeta de realidad aumentada (abajo).
+- **Ver en la mesa (realidad aumentada):** el edificio sobre una mesa, con el celular (abajo).
 - **El entorno:** Ciudad del Saber entera con sus calles y edificios, la Avenida Omar Torrijos Herrera, el ferrocarril y el canal con las esclusas de Miraflores, sobre el relieve real fuera del sitio. Por el canal pasan barcos ilustrativos, uno cada dos horas por cada vía de las esclusas. La cámara se aleja hasta 800 m para ver el conjunto; desde la calle frente al 106 se ven al fondo los contenedores.
 - **Recorrido guiado · 5 min**, de 12 pasos. Cada dato de la barra de abajo se puede tocar para ver qué significa.
 
@@ -37,13 +37,13 @@ Enlaces directos: `#fachada-se`, `#fachada-no`, `#fachada-ne` y `#fachada-so` ab
 
 `ar/` es una página aparte que funciona en el navegador del celular, sin instalar nada ni pagar una plataforma.
 
-1. Descarga la tarjeta (`ar/tarjeta/tarjeta.pdf`) e imprímela en A4 o carta al 100 %, en papel mate. Sin impresora, también funciona con la tarjeta abierta en la pantalla del computador.
-2. Gira la hoja hasta que la flecha N apunte al norte.
-3. Escanea el código QR, permite la cámara y apunta al plano entero.
+**Android con Chrome, sin tarjeta** (en un celular compatible con ARCore, de Google). Abre `ar/`, toca «Poner en la mesa» y permite la cámara. Fija el norte (con la brújula del celular, o apuntando la cámara al norte) y toca la mesa donde aparece el anillo. El edificio queda a 1:200 y la sombra cae sobre la mesa con el sol de la fecha y la hora elegidas. El deslizador arranca en la hora de ahora, así que, con el norte fijado, la sombra del modelo se puede comparar con una sombra de verdad.
 
-El edificio aparece sobre el plano, a escala 1:320, y la sombra cae sobre el papel con el sol de hoy. El deslizador arranca en la hora de ahora, así que la sombra del modelo se puede comparar con una sombra de verdad en el patio.
+**iPhone y iPad.** Safari en iPhone no tiene WebXR, así que el edificio se pone sobre la mesa con Quick Look (`ar/quicklook/`, a 1:200). Quick Look usa su propia luz: esa sombra no es la del sol.
 
-Cómo está hecho: MindAR solo reconoce el plano y three.js dibuja la escena en metros, con el mismo cálculo del sol que el visor (`ar/sol.js` es una copia exacta de `fuente/src/sol.js`, y las pruebas lo comprueban). El modelo son copias byte a byte de los GLB del sitio, con el techo en su versión liviana (menos de 1 MB). La tarjeta se genera desde el propio modelo con `node ar/generar-tarjeta.mjs`. Probado en Android con Chrome; en iPhone todavía no.
+**La tarjeta impresa, de respaldo** (`ar/?tarjeta=1`). Con ella el sol se mueve, y debería funcionar también en iPhone (sin probar todavía). Descarga la tarjeta (`ar/tarjeta/tarjeta.pdf`) e imprímela en A4 o carta al 100 %, en papel mate, o ábrela en la pantalla del computador; gira la hoja hasta que la flecha N apunte al norte y apunta a la hoja entera. El edificio aparece sobre el plano a 1:320.
+
+Cómo está hecho: en la mesa, WebXR (`immersive-ar` con hit-test) pone la escena donde se toca; con la tarjeta, MindAR solo reconoce el plano. En los dos casos three.js dibuja la escena en metros, con el mismo cálculo del sol que el visor (`ar/sol.js` es una copia exacta de `fuente/src/sol.js`, y las pruebas lo comprueban). El modelo son copias byte a byte de los GLB del sitio, con el techo en su versión liviana (menos de 1 MB). La tarjeta se genera desde el propio modelo con `node ar/generar-tarjeta.mjs`. La tarjeta se probó en Android con Chrome; la mesa sin tarjeta y el iPhone, todavía no en un aparato real.
 
 ## Qué no es
 
@@ -108,7 +108,7 @@ Se puede reportar un dato o una fuente incorrecta, proponer una fuente mejor (so
 - `cd fuente && node verificar.mjs`: el sol contra otros algoritmos, las sombras contra trazado de rayos, la sombra en la forma de ver Sol, que no se cuele sol bajo el alero con el sol alto, las luces, los errores y los tirones. Las comprobaciones de sombras tienen un control con un error a propósito que debe hacerlas fallar, para probar que la prueba sirve.
 - `cd fuente && node guardia.mjs`: antes de publicar, compara el sitio contra `origin/main` en git, en el modelo (nodo a nodo) y en 18 cuadros píxel a píxel. Si algo cambia fuera de lo que se dijo que cambiaba, no se publica.
 - `docs/validacion/`: la radiación de ERA5 contra los piranómetros de la grúa del STRI, y la radiación en fachadas contra Radiance 6.1a (el sol directo coincide dentro de 2 %; el cielo de Perez da más luz difusa que el de Hay y Davies que usa el visor), y la luz de la sombra en la escena contra Radiance junto al 106 (`docs/validacion/luz-sombra-radiance.md`).
-- `node ar/probar.mjs --video=<video>.y4m`: la AR con una cámara falsa (encuentra el plano, dibuja el edificio, el sol coincide con el del visor). `node ar/silueta.mjs` y `bash ar/verificar-huellas.sh` comprueban que el modelo de la AR es el mismo del sitio.
+- `node ar/probar.mjs --video=<video>.y4m`: la AR con la tarjeta y una cámara falsa (encuentra el plano, dibuja el edificio, el sol coincide con el del visor). `node ar/probar-mesa.mjs`: la AR sobre la mesa con un WebXR falso, como teléfono de 390 px (norte, toque, escala, sol desde el norte real) y el inicio en Android, iPhone y computador. `node ar/silueta.mjs` y `bash ar/verificar-huellas.sh` comprueban que el modelo de la AR es el mismo del sitio.
 
 ## Fuentes
 

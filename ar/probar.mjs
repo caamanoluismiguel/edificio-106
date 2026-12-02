@@ -1,4 +1,5 @@
-// Prueba de la AR sin celular: Chromium con una cámara falsa que muestra la tarjeta en perspectiva.
+// Prueba de la AR con la tarjeta impresa (el respaldo, ?tarjeta=1) sin celular: Chromium con una cámara falsa que muestra la
+// tarjeta en perspectiva. La AR sobre la mesa, sin tarjeta, se prueba con ar/probar-mesa.mjs.
 // Comprueba que MindAR encuentra el plano, que el edificio se dibuja encima, que el sol apunta igual que en sol.js
 // (pasado al papel por un camino independiente), el peso del modelo y que no hay errores en la consola.
 // También prueba los controles de la versión de clase (fecha, hora, persona, norte, lente Sol, escala, enlace al visor,
@@ -40,7 +41,7 @@ const MB = f => fs.statSync(path.join(raiz, 'ar', f)).size / 1048576;
 const glb = fs.readdirSync(path.join(raiz, 'ar', 'modelo')).reduce((s, f) => s + MB('modelo/' + f), 0);
 const total = glb + MB('tarjeta/plano.mind') + ['three.module.js', 'three.core.js'].reduce((s, f) => s + MB('vendor/three/' + f), 0)
   + ['mindar-image.prod.js', 'controller-mGt1s8dJ.js', 'ui-fBadYuor.js'].reduce((s, f) => s + MB('vendor/mindar/' + f), 0);
-res(glb <= 2.5, `modelo ${glb.toFixed(2)} MB (meta ≤ 2,5 MB); descarga total sin comprimir ${total.toFixed(1)} MB (sin cámara suma el plano, ${MB('tarjeta/plano.png').toFixed(1)} MB)`);
+res(glb <= 2.5, `modelo ${glb.toFixed(2)} MB (meta ≤ 2,5 MB); descarga total sin comprimir ${total.toFixed(1)} MB (sin cámara suma el plano en WebP, ${MB('tarjeta/plano.webp').toFixed(1)} MB)`);
 
 /** Fracción de píxeles distintos entre dos capturas (en el navegador, a 320 × 180, para no depender de una librería). */
 async function difFrac(p, a, b) {
@@ -62,13 +63,16 @@ async function fracColores(p, png, colores) {
     return n / (320 * 180);
   }, [png, colores]);
 }
-const png = async p => (await p.screenshot()).toString('base64');
+const png = async (p, clip) => (await p.screenshot(clip ? { clip } : {})).toString('base64');
 const ponerHora = (p, m) => p.evaluate(m => { const r = document.getElementById('hora'); r.value = m; r.dispatchEvent(new Event('input')); }, m);
-/** Cuánto cubre la capa 3D: la pantalla con y sin el lienzo. */
+/** Cuánto cubre la capa 3D: la pantalla con y sin el lienzo. Con el panel abajo (el celular vertical), solo lo que queda
+ *  libre encima del panel: con la frase de qué mirar el panel creció, y en 390 px el modelo a 1:100 ya llena ese espacio. */
 async function cobertura(p) {
-  const con = await png(p);
+  const clip = await p.evaluate(() => { const r = document.getElementById('panel').getBoundingClientRect();
+    return r.width > innerWidth * 0.6 && r.height > 0 ? { x: 0, y: 0, width: innerWidth, height: Math.floor(r.top) } : null; });
+  const con = await png(p, clip);
   await p.evaluate(() => { document.querySelector('#ar canvas').style.visibility = 'hidden'; });
-  const sin = await png(p);
+  const sin = await png(p, clip);
   await p.evaluate(() => { document.querySelector('#ar canvas').style.visibility = ''; });
   return difFrac(p, con, sin);
 }
@@ -79,8 +83,9 @@ async function ruido(p) { const a = await png(p); await espera(250); return difF
 /** Los controles de la versión de clase. Valen igual con la cámara (AR) y sin ella. */
 async function probarControles(p, modo) {
   const pre = `[${modo}]`;
-  const altos = await p.evaluate(() => ['#fecha', '#hora', ...[...document.querySelectorAll('.herramientas > *')].map((_, i) => `.herramientas > :nth-child(${i + 1})`)]
-    .map(q => document.querySelector(q).getBoundingClientRect().height));
+  // los botones a la vista («Mover» solo aparece en la mesa)
+  const altos = await p.evaluate(() => [document.querySelector('#fecha'), document.querySelector('#hora'), ...document.querySelectorAll('.herramientas > :not([hidden])')]
+    .map(el => el.getBoundingClientRect().height));
   res(altos.every(h => h >= 44), `${pre} controles tocables: fecha, hora y ${altos.length - 2} botones de ${Math.min(...altos).toFixed(0)} px de alto o más (≥ 44)`);
   const est = () => p.evaluate(() => { const { medir, fechas, camara, ...e } = window.__ar; return { ...e, fechas, medida: medir() }; });
   let e = await est();
@@ -93,16 +98,18 @@ async function probarControles(p, modo) {
 
   // la fecha mueve el sol, igual que sol.js; el día sin sombra va al mediodía solar con el sol casi en el cenit
   await ponerHora(p, 900);
-  const dirHoy = (await est()).sol.dir;
-  let peor = 0, minAng = 180;
+  let peor = 0; const dirSol = {};
   for (const c of ['equinoccio-mar', 'solsticio-jun', 'equinoccio-sep', 'solsticio-dic']) {
     await p.selectOption('#fecha', String(F[c].i));
     const s = (await est()).sol, ref = posicionSol({ y, m: F[c].m, d: F[c].d, h: 0, min: s.min });
     const azPapel = Math.atan2(s.dir[0], -s.dir[2]) * 180 / Math.PI;
     peor = Math.max(peor, Math.abs(((azPapel - (ref.az + NORTE)) % 360 + 540) % 360 - 180), Math.abs(Math.asin(s.dir[1]) * 180 / Math.PI - ref.alt));
-    if (c.startsWith('solsticio')) minAng = Math.min(minAng, Math.acos(Math.min(1, s.dir.reduce((t, v, k) => t + v * dirHoy[k], 0))) * 180 / Math.PI);
+    dirSol[c] = s.dir;
   }
-  res(peor < 0.1 && minAng > 5, `${pre} la fecha mueve el sol: en los solsticios a las 15:00 cambia ≥ ${minAng.toFixed(1)}° respecto de hoy; contra sol.js difiere ${peor.toFixed(3)}°`);
+  // de un solsticio al otro, a las 15:00. Antes se comparaba con hoy, y fallaba cada diciembre y cada junio: hoy cae
+  // a pocos grados del solsticio más cercano (el 1 de diciembre, a 2,6°)
+  const entre = Math.acos(Math.min(1, dirSol['solsticio-jun'].reduce((t, v, k) => t + v * dirSol['solsticio-dic'][k], 0))) * 180 / Math.PI;
+  res(peor < 0.1 && entre > 5, `${pre} la fecha mueve el sol: de un solsticio al otro, a las 15:00, cambia ${entre.toFixed(1)}°; contra sol.js difiere ${peor.toFixed(3)}°`);
   await p.selectOption('#fecha', String(F['sin-sombra-abr'].i));
   let s = (await est()).sol;
   res(s.alt > 89.5 && s.min === z[0].h * 60 + z[0].min, `${pre} día sin sombra de abril (${z[0].d}/4): va a las ${Math.floor(s.min / 60)}:${String(s.min % 60).padStart(2, '0')}, sol a ${s.alt.toFixed(2)}° de altura`);
@@ -205,7 +212,7 @@ try {
   {
     const ctx = await nav.newContext(movil);
     const p = await ctx.newPage(); vigilar(p, 'inicio');
-    await p.goto(`${url}/ar/`); await p.waitForFunction(() => window.__ar);
+    await p.goto(`${url}/ar/?tarjeta=1`); await p.waitForFunction(() => window.__ar?.capacidad);
     const sinAviso = !(await p.isVisible('#en-app'));
     const tam = await p.evaluate(() => [...document.querySelectorAll('.botones button')].map(b => b.getBoundingClientRect().height));
     res(sinAviso && tam.every(h => h >= 44), `inicio: sin aviso de aplicación en ${WEBKIT ? 'WebKit (iPhone 13)' : 'un navegador común'}; botones de ${tam.map(h => h.toFixed(0)).join(' y ')} px de alto (≥ 44)`);
@@ -214,10 +221,10 @@ try {
     for (const [app, ua] of Object.entries(EN_APP)) {
       const c = await nav.newContext({ ...movil, userAgent: ua, ...(WEBKIT ? {} : { permissions: ['clipboard-read', 'clipboard-write'] }) });
       const q = await c.newPage(); vigilar(q, app);
-      await q.goto(`${url}/ar/?desde=prueba`); await q.waitForFunction(() => window.__ar);
+      await q.goto(`${url}/ar/?tarjeta=1&desde=prueba`); await q.waitForFunction(() => window.__ar?.capacidad);
       const visto = await q.isVisible('#en-app'), txt = await q.textContent('#en-app');
       await q.click('#copiar'); await espera(200);
-      const copiado = WEBKIT ? await q.isVisible('#copiado') : (await q.evaluate(() => navigator.clipboard.readText().catch(() => ''))) === `${url}/ar/?desde=prueba`;
+      const copiado = WEBKIT ? await q.isVisible('#copiado') : (await q.evaluate(() => navigator.clipboard.readText().catch(() => ''))) === `${url}/ar/?tarjeta=1&desde=prueba`;
       res(visto && txt.includes('Abre este enlace en Safari o Chrome') && txt.includes(app) && copiado, `aviso dentro de ${app}: ${visto ? 'visible' : 'NO aparece'}, copiar el enlace ${copiado ? 'funciona' : 'NO funciona'}`);
       if (app === 'Instagram') await foto(q, 'en-app.png');
       await c.close();
@@ -228,7 +235,7 @@ try {
   if (!WEBKIT) {
     const ctx = await nav.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['camera'] });
     const p = await ctx.newPage(); vigilar(p, 'AR');
-    await p.goto(`${url}/ar/${arg('url') ? '?' + arg('url') : ''}`);
+    await p.goto(`${url}/ar/?tarjeta=1${arg('url') ? '&' + arg('url') : ''}`);
     // el deslizador arranca en la hora de ahora en Panamá (redondeada a 10 min) si es de día; si no, en las 15:00
     const ini = +(await p.inputValue('#hora'));
     const ya = new Date(Date.now() - 5 * 3600e3), minYa = Math.round((ya.getUTCHours() * 60 + ya.getUTCMinutes()) / 10) * 10;
@@ -298,7 +305,7 @@ try {
     const p = await ctx.newPage();                          // sin vigilar: el error de esta prueba es a propósito
     let cortar = true;
     await p.route('**/tarjeta/plano.mind', r => cortar ? r.abort() : r.continue());
-    await p.goto(`${url}/ar/`);
+    await p.goto(`${url}/ar/?tarjeta=1`);
     await p.click('#empezar');
     await p.waitForFunction(() => window.__ar.fase === 'error', null, { timeout: 60000 }).catch(() => {});
     const e1 = await p.evaluate(() => ({ fase: window.__ar.fase, n: window.__pistas.length, video: !!document.querySelector('#ar video'), modo: window.__ar.modo,
@@ -324,7 +331,7 @@ try {
       const ctx = await nav2.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['camera'] });
       await ctx.addInitScript(GUARDAR_PISTAS);
       const p = await ctx.newPage(); vigilar(p, 'sin plano');
-      await p.goto(`${url}/ar/`);
+      await p.goto(`${url}/ar/?tarjeta=1`);
       await p.click('#empezar');
       await p.waitForFunction(() => window.__ar.fase === 'rastreando' || window.__ar.fase === 'error', null, { timeout: 60000 });
       const t0 = Date.now();
@@ -349,7 +356,7 @@ try {
   {
     const ctx = await nav.newContext(WEBKIT ? movil : { viewport: { width: 1280, height: 720 } });
     const p = await ctx.newPage(); vigilar(p, 'sin cámara');
-    await p.goto(`${url}/ar/`);
+    await p.goto(`${url}/ar/?tarjeta=1`);
     await p.click('#sin-camara');
     const listo = await p.waitForFunction(() => window.__ar.fase === 'sin-camara' || window.__ar.fase === 'error', null, { timeout: 60000 }).then(() => true, () => false);
     const fase = await p.evaluate(() => window.__ar.fase);
@@ -367,7 +374,7 @@ try {
       await probarControles(p, 'sin-camara');
       if (capturas) {
         const m = await nav.newContext(movil), q = await m.newPage(); vigilar(q, 'sin cámara, celular');
-        await q.goto(`${url}/ar/`); await q.click('#sin-camara');
+        await q.goto(`${url}/ar/?tarjeta=1`); await q.click('#sin-camara');
         await q.waitForFunction(() => window.__ar.fase === 'sin-camara', null, { timeout: 60000 });
         await q.evaluate(() => { const r = document.getElementById('hora'); r.value = 540; r.dispatchEvent(new Event('input')); });
         await q.click('#b-persona'); await q.click('#b-norte'); await q.click('#b-sol'); await espera(800);

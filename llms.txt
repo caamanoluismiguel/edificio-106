@@ -25,7 +25,7 @@ Resultados que salen del propio visor:
 - Diseño industrial: una segunda lectura del mismo edificio, con 27 fichas por pieza, 10 etapas de construcción, alternativas y 17 mecanismos que se abren de cerca. Cada dato lleva su nivel de certeza.
 - Para la lámina: guardar la escena en PNG a 2.400 px con pie y código QR, o copiar el enlace exacto del momento.
 - El entorno: Ciudad del Saber entera, la Avenida Omar Torrijos Herrera, el ferrocarril y el Canal de Panamá con las esclusas de Miraflores.
-- Realidad aumentada: una tarjeta para imprimir; con el celular, el edificio aparece en 3D sobre el plano, con la sombra de hoy.
+- Realidad aumentada: con el celular, el edificio aparece en 3D sobre una mesa, sin tarjeta, con la sombra del sol en la fecha y la hora que se elijan (Android con Chrome, en un celular compatible con ARCore). En iPhone se abre con Quick Look, que usa su propia luz y no la del sol.
 - Recorrido guiado de 5 minutos, en 12 pasos.
 
 ## Qué no es
@@ -51,7 +51,7 @@ Caamaño, L. M. (2026). Edificio 106 · Isthmus: visor de sol y clima (versión 
 ## Páginas
 
 - [Visor 3D](https://caamanoluismiguel.github.io/edificio-106/): el edificio con sol y clima (necesita JavaScript)
-- [Ver en la mesa (realidad aumentada)](https://caamanoluismiguel.github.io/edificio-106/ar/): el edificio sobre la tarjeta impresa, con el celular
+- [Ver en la mesa (realidad aumentada)](https://caamanoluismiguel.github.io/edificio-106/ar/): el edificio sobre una mesa, con el celular
 - [Hoja del gnomon](https://caamanoluismiguel.github.io/edificio-106/gnomon/): hoja de campo para el docente; el estudiante predice la sombra de un palo de 1 m, la mira en el visor y la mide junto al 106
 - [Resumen en texto](https://caamanoluismiguel.github.io/edificio-106/resumen.html): esta información como página sin JavaScript
 - [Repositorio, fuentes y métodos](https://github.com/caamanoluismiguel/edificio-106): el README trae cada fuente con su cita
