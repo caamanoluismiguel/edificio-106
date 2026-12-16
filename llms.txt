@@ -53,6 +53,7 @@ Caamaño, L. M. (2026). Edificio 106 · Isthmus: visor de sol y clima (versión 
 - [Visor 3D](https://caamanoluismiguel.github.io/edificio-106/): el edificio con sol y clima (necesita JavaScript)
 - [Ver en la mesa (realidad aumentada)](https://caamanoluismiguel.github.io/edificio-106/ar/): el edificio sobre una mesa, con el celular
 - [Hoja del gnomon](https://caamanoluismiguel.github.io/edificio-106/gnomon/): hoja de campo para el docente; el estudiante predice la sombra de un palo de 1 m, la mira en el visor y la mide junto al 106
+- [Calor por salón](https://caamanoluismiguel.github.io/edificio-106/calor/): estimación relativa de cuánto calor entra de afuera a cada salón (sol en ventanas y muros, techo del 3.er piso y aire exterior), en kW; no cuenta gente ni equipos y falta calibrarla en sitio
 - [Resumen en texto](https://caamanoluismiguel.github.io/edificio-106/resumen.html): esta información como página sin JavaScript
 - [Repositorio, fuentes y métodos](https://github.com/caamanoluismiguel/edificio-106): el README trae cada fuente con su cita
 - [Licencia](https://github.com/caamanoluismiguel/edificio-106/blob/main/LICENSE): todos los derechos reservados desde el 6 de octubre de 2026 (antes, MIT). Sin pedir permiso se puede ver el código, hacer fork dentro de GitHub, usar el visor publicado y la realidad aumentada en clase, en investigación y para uso personal, y citarlo y mostrar sus imágenes con la cita; las partes de terceros conservan su propia licencia
