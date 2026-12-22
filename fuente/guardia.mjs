@@ -141,7 +141,7 @@ async function buscarLluvia(pg) {
 /** Lleva la app al caso, espera a que se asiente y dibuja UN cuadro con el reloj congelado. Devuelve el PNG. */
 async function capturar(pg, c, pose = null) {
   await pg.evaluate((c) => { __e106.S.pausa = false; __e106.viajarA({ fecha: c.fecha, min: c.min, lente: c.lente, vista: c.vista, fachada: c.fachada, inmediato: true }); }, c);
-  await esperar(3000);
+  await esperar(12000);   // con 3 s y el equipo cargado, las transiciones no alcanzaban a terminar y daba falsas alarmas
   return pg.evaluate((pose) => {
     // tiempo de los sombreadores = 0 en este cuadro: con el bucle de animación de three activo, render() no avanza el cuadro
     // de nodos (los uniformes de tipo FRAME, como `time`, guardarían el valor del último cuadro), así que se avanza aquí
