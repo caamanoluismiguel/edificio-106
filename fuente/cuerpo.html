@@ -269,7 +269,7 @@
   .panel-sigue { display: none; position: sticky; bottom: calc(-1 * var(--pb, 16px)); margin: 0 calc(-1 * var(--px, 16px)) calc(-1 * var(--pb, 16px)); padding: 8px var(--px, 16px) 9px;
     font: 600 12px/1.2 var(--texto); color: var(--cal-2); background: var(--solido); border-top: 1px solid var(--linea-2); pointer-events: none; }
   .hay-mas > .panel-sigue { display: block; }
-  #sirve { --px: 18px; --pb: 18px; } #voladizo { --px: 18px; --pb: 14px; } #rec-cuerpo { --px: 0px; --pb: 0px; }
+  #sirve { --px: 18px; --pb: 18px; } #voladizo { --px: 18px; --pb: 14px; } #rec-cuerpo { --px: 0px; --pb: 0px; } #panel-fachada { --px: 14px; --pb: 12px; }
   .ley-cab { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
   #ley-t { margin: 0; font: 700 15px/1.25 var(--display); letter-spacing: -0.005em; text-wrap: balance; }
   #ley-cerrar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -4px 0 0; border: 0; border-radius: 50%; background: none; color: var(--cal-2);
@@ -798,6 +798,12 @@
   /* diseño intermedio: la tarjeta termina antes del conmutador de lecturas (19,5rem, a la derecha) */
   @media (min-width: 761px) { html:not(.panel-lateral) :is(#panel-fachada, #qr) { max-width: calc(100vw - 2 * var(--gutter) - 19.5rem - 12px); } }
   #fachada-sol:empty { display: none; }
+  #fachada-horas { border: 1px solid var(--linea-2); border-radius: 12px; padding: 4px 12px; }
+  #fachada-horas summary { cursor: pointer; font: 600 14px/1.3 var(--texto); padding: 6px 0; }
+  #fachada-horas dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 2px 0 6px; font-size: 14px; line-height: 1.35; }
+  #fachada-horas dt { color: var(--cal-2); } #fachada-horas dd { margin: 0; font: 600 14px/1.35 var(--datos); text-align: right; }
+  #fachada-horas p { margin: 0 0 6px; font-size: 12px; line-height: 1.4; color: var(--cal-2); }
+  @media (pointer: coarse) { #fachada-horas summary { padding: 12px 0; } }
   .fachada-botones { display: flex; flex-wrap: wrap; gap: 8px; }
   html:not(.en-fachada) #panel-fachada { display: none; }
   html.en-fachada #rotulo > :not(#rotulo-cab) { display: none; }
@@ -1539,6 +1545,9 @@
   <p class="eyebrow">Estás frente al edificio</p>
   <h2 id="fachada-titulo"></h2>
   <p id="fachada-sol"></p>
+  <details id="fachada-horas" open><summary id="fh-t">Horas de sol</summary>
+    <dl><dt>Muro, sin contar el alero</dt><dd id="fh-muro"></dd><dt>Vidrio del piso 2, con el alero del modelo</dt><dd id="fh-vidrio"></dd></dl>
+    <p>Es geometría: no cuenta nubes, árboles ni edificios vecinos. El alero (1,65 m) sale del modelo, no de una medida en sitio. El vidrio cuenta mientras le llegue sol a una parte.</p></details>
   <p id="fachada-texto"></p>
   <div class="fachada-botones"><button class="boton" id="salir-fachada" type="button">Ver todo el edificio</button><button class="boton" id="fachada-corte" type="button">Ver el corte del alero</button></div>
 </aside>

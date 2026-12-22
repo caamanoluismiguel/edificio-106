@@ -13,7 +13,8 @@ import QRCode from 'qrcode';
 import { ENCUADRES } from './encuadres.js';
 import { epw } from './epw.js';
 import { VARIABLES, pintarAnual, diaHora } from './anual.js';
-import { cartaSolar, horasCalorVidrio, perfil } from './cartasolar.js';
+import { cartaSolar, horasCalorVidrio } from './cartasolar.js';
+import { CORTE, estadoCorte, horasDeSol } from './horas-sol.js';
 import { Mapa, LEJOS, CERCA, BORDE_BLANDO, ficha, buscarEdificio, idEnlace } from './navegar.js';
 import { crearLecturaDI } from './lectura-di.js';
 
@@ -2248,7 +2249,7 @@ function prepararUI() {
   // indicio de que hay más: la fila de botones del teléfono (hacia la derecha) y la leyenda (hacia abajo)
   for (const el of [$('.hud-botones'), $('#leyenda')]) { el.addEventListener('scroll', () => hayMas(el), { passive: true }); new ResizeObserver(() => hayMasLuego(el)).observe(el); }
   // los paneles largos: el mismo aviso plano, pegado abajo mientras quede texto por ver (se mira también cuando cambia su contenido)
-  for (const el of ['#sirve', '#ir-a', '#confort', '#capas', '#voladizo', '#rec-cuerpo'].map((q) => $(q)).filter(Boolean)) {
+  for (const el of ['#sirve', '#ir-a', '#confort', '#capas', '#voladizo', '#rec-cuerpo', '#panel-fachada'].map((q) => $(q)).filter(Boolean)) {
     const aviso = document.createElement('div'); aviso.className = 'panel-sigue'; aviso.setAttribute('aria-hidden', 'true'); aviso.textContent = 'Hay más abajo ▾';
     el.append(aviso);
     el.addEventListener('scroll', () => hayMas(el), { passive: true });
@@ -2529,7 +2530,7 @@ function mostrarFachada(k) {
   S.fachada = k; marcarVista(null);
   document.documentElement.classList.add('en-fachada');
   $('#fachada-titulo').textContent = `${f.nombre}: ${f.lugar}`;
-  $('#panel-fachada').hidden = false;
+  $('#panel-fachada').hidden = false; $('#fachada-horas').open = ANCHO_HOJA.matches || document.documentElement.classList.contains('panel-lateral');   // en el intermedio, abierta taparía las formas de ver
   lastLect = '';
 }
 // ---------------- Tarjeta del QR en sitio ----------------
@@ -2574,6 +2575,7 @@ function mostrarQR(k) {
     $('#qr-preg').innerHTML = preguntasQR(c).map((q) => `<li>${q}</li>`).join('');
   };
   pintar();
+  $('#fachada-horas').open = false;                               // la pregunta 1 pide esas horas: quedan plegadas hasta que quiera verlas
   if (!consultas) { const t = setInterval(() => { if (consultas) { clearInterval(t); if (!$('#qr').hidden) pintar(); } }, 400); setTimeout(() => clearInterval(t), 20000); }
   const el = $('#qr'); el.hidden = false;
   el.focus({ preventScroll: true });
@@ -2590,7 +2592,17 @@ const UMBRAL_SOL = 120;
 /** Sol a ratos: la hora tiene sol directo de media (≥ 120 W/m²) pero con 90 % de nubes o más; en ERA5, de 9 a 15 h, pasa en el
  *  45 % de las horas (2001–2025). La sombra que dibuja la escena es la de esa media, no la de un minuto. */
 const solARatos = (c, p) => p.alt > 2 && c?.dni != null && c.dni >= UMBRAL_SOL && (c.nubes ?? 0) >= 90;
+/** Las horas de sol de la fachada en la fecha elegida (horas-sol.js), a 5 minutos: el muro sin contar el alero y el vidrio del
+ *  piso 2 con el alero del modelo. */
+function pintarHorasFachada() {
+  const k = S.fachada?.replace('fachada-', ''), f = S.fecha, clave = [k, f.y, f.m, f.d].join('|');
+  if (!k || clave === pintarHorasFachada.f) return; pintarHorasFachada.f = clave;
+  const H = horasDeSol(f, k), h5 = (m) => hhmm(Math.min(1439, Math.round(m / 5) * 5)), lista = (l) => l.map(([a, b]) => `de ${h5(a)} a ${h5(b)}`).join(' y ') || 'sin sol este día';
+  $('#fh-t').textContent = `Horas de sol el ${f.d} de ${MESES[f.m - 1]}`;
+  $('#fh-muro').textContent = lista(H.muro); $('#fh-vidrio').textContent = lista(H.vidrio);
+}
 function textoFachada(p, c) {
+  pintarHorasFachada();
   const f = FACHADAS[S.fachada], sp = sombraPoste(p.alt, p.az), inc = incidencia(p.alt, p.az, f.rumbo);
   // con el sol a menos de 0,5° no hay sombra del poste que comparar (sombraPoste da null): se dice solo la hora
   $('#fachada-sol').textContent = '';
@@ -3091,22 +3103,10 @@ function pintarVoladizo() {
   document.querySelectorAll('#voladizo [data-faldon]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.faldon - F) < 0.01)));
 }
 
-// Corte del alero con el rayo de sol: piso 2 de una fachada, esquema 2D. Alturas medidas en el modelo 3D: alero (su cara
-// de abajo) a 3,74 y 7,40 m; vidrio del piso 2 de 5,62 a 7,12 m, 10 cm hacia adentro del muro. Con el alero real de 1,65 m
-// sale el mismo corte del hallazgo: todo el vidrio al sol por debajo de ~9° de perfil y todo a la sombra por encima de ~45°.
-const CORTE = { alero: 7.4, losa: 3.74, esp: 0.2, vidAbajo: 5.62, vidArriba: 7.12, rehundido: 0.1, muro: 0.3 };   // muro: grueso de los paños entre ventanas en el modelo (solo dibuja)
+// Corte del alero con el rayo de sol: piso 2 de una fachada, esquema 2D. Las alturas (CORTE) y el cálculo (estadoCorte) están en
+// horas-sol.js, que también da las horas de sol de la ficha de fachada.
 const SIGLA = { se: 'SE', no: 'NO', ne: 'NE', so: 'SO' };
 const VIDRIO_TXT = { sombra: 'a la sombra', casiSombra: 'casi todo a la sombra', medias: 'a medias', casiSol: 'casi todo al sol', sol: 'al sol' };
-function estadoCorte(p, L, k, F = 0) {
-  const C = CORTE, pf = perfil(p.alt, p.az, FACHADAS['fachada-' + k].rumbo);
-  if (pf == null) return { pf, motivo: p.alt <= 0 ? 'noche' : 'detras' };
-  const t = Math.tan(pf * Math.PI / 180);
-  const dw = F + L * t, dg = F + (L + C.rehundido) * t;           // cuánto baja la sombra en el muro y en el vidrio (el rayo roza el borde del faldón)
-  const alto = C.vidArriba - C.vidAbajo, sup = C.alero - C.vidArriba;
-  const frac = Math.min(1, Math.max(0, (dg - sup) / alto));       // parte del vidrio (desde arriba) a la sombra
-  const vidrio = frac >= 0.97 ? 'sombra' : frac >= 0.75 ? 'casiSombra' : frac > 0.25 ? 'medias' : frac > 0.03 ? 'casiSol' : 'sol';
-  return { pf, t, dw, dg, frac, vidrio, hSombra: C.alero - dw, pisoEntero: C.alero - dw <= C.losa + C.esp };
-}
 function pintarCorte(p, c) {
   const el = $('#corte-svg'); if (!el) return;
   p ??= S.solViaje ?? posicionSol({ ...S.fecha, h: 0, min: S.min });

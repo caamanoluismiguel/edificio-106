@@ -8,7 +8,7 @@ import { CERTEZA } from './mecanismos/comun.js';
 import { MECANISMOS, svgUbicacion } from './mecanismos/indice.js';
 import { crearAnfitrion } from './mecanismos/anfitrion.js';
 import { posicionSol, FACHADAS } from './sol.js';
-import { perfil } from './cartasolar.js';
+import { perfil } from './horas-sol.js';
 
 export const CLAVE_ENTRADA = 'e106-lecturas';   // la entrada doble ya se respondió en este navegador (no es e106-visto: DUDAS.md, punto 5)
 export const CLAVE_DI = 'e106-di-visto';        // ya se ofreció «Construir el 106» en este navegador
@@ -255,7 +255,7 @@ export function crearLecturaDI(ctx) {
     return { papel: C.papel, tinta: C.tinta, enfasis: C.teja, tenue: C.tenue, sol: C.papel.clone().set(css('--sol', '#f4b545')), poche: C.papel.clone().set(css('--cal-2', '#b6bdb9')) };
   }
   const dos = (n) => String(n).padStart(2, '0');
-  /** ctx.perfil() del alero: el sol del 106 a la fecha y la hora de la escena sobre la fachada elegida (perfil() de cartasolar.js) */
+  /** ctx.perfil() del alero: el sol del 106 a la fecha y la hora de la escena sobre la fachada elegida (perfil() de horas-sol.js) */
   function perfilMeca() {
     const M = D.meca; if (!M || !M.sol) return undefined;
     const f = S.fecha, min = S.min, p = posicionSol({ ...f, h: 0, min }), k = M.opc.fachada, sigla = k.toUpperCase();

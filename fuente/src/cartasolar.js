@@ -5,19 +5,13 @@
 // son los ángulos de perfil del corte: debajo de la de abajo el vidrio queda todo al sol y encima de la de arriba, todo a la sombra.
 import { posicionSol, LAT, LON } from './sol.js';
 import { VARIABLES } from './anual.js';
+import { perfil } from './horas-sol.js';
 
 const R = 110, C = 136;                                            // radio y centro del dibujo (viewBox 272 × 272)
 const rad = Math.PI / 180;
 const xy = (alt, az) => { const r = (90 - alt) / 90 * R; return [C + r * Math.sin(az * rad), C - r * Math.cos(az * rad)]; };
 const f1 = (v) => v.toFixed(1);
 const colorT = (t) => { let c = null; for (const [lim, col] of VARIABLES.temp.pasos) if (t >= lim) c = col; return c; };
-
-/** Ángulo de perfil (grados) del sol sobre una fachada de rumbo dado, o null si está detrás o bajo el horizonte. */
-export function perfil(alt, az, rumbo) {
-  const c = Math.cos((az - rumbo) * rad);
-  if (alt <= 0 || c <= 0.01) return null;
-  return Math.atan(Math.tan(alt * rad) / c) / rad;
-}
 
 /** Temperatura media (ajustada) de cada mes y hora en la serie: [12][24]. Se calcula una vez. */
 export function mediasMesHora(clima) {
