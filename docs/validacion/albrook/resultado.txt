@@ -1,0 +1,391 @@
+# Resultado de cruzada.py
+
+Generado con numpy 2.4.3. Intervalos: percentiles 2,5 y 97,5 de 10.000 remuestreos de años enteros. No editar a mano.
+
+Huella SHA-256 de los partes de rutina usados: `09a2cf4a69ec5e9440cda248df81ff30d0a713263026145b7fbfa8ac7557995b`. Partes de 37 °C o más excluidos: 5.
+
+Control: calibrado con 2017–2025, este script da la misma tabla y el mismo sesgo de humedad que `datos/ajuste_albrook.json` (diferencia 0).
+
+### Partes de rutina con temperatura, por año
+
+| Año | Partes | % de las horas | % de 23 a 5 h | Mes con menos partes |
+|---|---|---|---|---|
+| 2001 | 2.234 | 26 | 0 | 121 |
+| 2002 | 2.479 | 28 | 0 | 137 |
+| 2003 | 1.088 | 12 | 0 | 2 |
+| 2004 | 376 | 4 | 0 | 0 |
+| 2005 | 2.458 | 28 | 0 | 0 |
+| 2006 | 1.953 | 22 | 0 | 86 |
+| 2007 | 978 | 11 | 0 | 1 |
+| 2008 | 528 | 6 | 0 | 0 |
+| 2009 | 3.723 | 42 | 0 | 183 |
+| 2010 | 4.544 | 52 | 0 | 253 |
+| 2011 | 4.446 | 51 | 0 | 223 |
+| 2012 | 4.921 | 56 | 0 | 282 |
+| 2013 | 5.378 | 61 | 0 | 406 |
+| 2014 | 5.567 | 64 | 0 | 420 |
+| 2015 | 5.423 | 62 | 1 | 375 |
+| 2016 | 4.732 | 54 | 0 | 57 |
+| 2017 | 5.636 | 64 | 0 | 411 |
+| 2018 | 5.980 | 68 | 0 | 452 |
+| 2019 | 6.625 | 76 | 22 | 466 |
+| 2020 | 7.883 | 90 | 80 | 383 |
+| 2021 | 8.228 | 94 | 90 | 604 |
+| 2022 | 8.343 | 95 | 91 | 617 |
+| 2023 | 8.461 | 97 | 94 | 664 |
+| 2024 | 8.345 | 95 | 90 | 642 |
+| 2025 | 8.584 | 98 | 96 | 656 |
+
+### A. Fuera de muestra: cada año de 2017–2025, ajustado con los otros ocho
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 68.085 | −0,34 (−0,40 a −0,28) | 0,88 (0,84 a 0,93) | 1,15 (1,10 a 1,21) | 4.256 / 11.886 | −64 (−71 a −58) | 34 | 848 |
+| Media por mes | 68.085 | 0,00 (−0,07 a +0,07) | 0,83 (0,81 a 0,85) | 1,07 (1,04 a 1,09) | 6.469 / 11.886 | −46 (−51 a −40) | 50 | 602 |
+| Media por mes y hora | 68.085 | 0,00 (−0,05 a +0,05) | 0,69 (0,68 a 0,70) | 0,94 (0,92 a 0,96) | 10.010 / 11.886 | −16 (−18 a −14) | 71 | 208 |
+| Media y dispersión por mes y hora | 68.085 | +0,01 (−0,11 a +0,12) | 0,76 (0,74 a 0,78) | 1,02 (0,99 a 1,04) | 11.455 / 11.886 | −4 (−10 a +2) | 76 | 115 |
+| Método publicado | 68.085 | 0,00 (−0,10 a +0,09) | 0,75 (0,73 a 0,76) | 1,01 (0,99 a 1,03) | 11.900 / 11.886 | 0 (−5 a +4) | 78 | 84 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,132 (−0,175 a −0,093) | −0,137 (−0,189 a −0,085) | 8 de 9 | 9 de 9 |
+| Media por mes | −0,085 (−0,106 a −0,064) | −0,054 (−0,081 a −0,028) | 8 de 9 | 9 de 9 |
+| Media por mes y hora | +0,058 (+0,046 a +0,071) | +0,077 (+0,060 a +0,094) | 0 de 9 | 9 de 9 |
+| Media y dispersión por mes y hora | −0,012 (−0,029 a +0,003) | −0,002 (−0,026 a +0,020) | 3 de 9 | 7 de 9 |
+
+### A2. Fuera de muestra: tres años seguidos fuera, ajustado con los otros seis
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 68.085 | −0,34 (−0,40 a −0,28) | 0,88 (0,84 a 0,93) | 1,15 (1,10 a 1,21) | 4.256 / 11.886 | −64 (−71 a −58) | 34 | 848 |
+| Media por mes | 68.085 | +0,01 (−0,07 a +0,08) | 0,84 (0,82 a 0,86) | 1,07 (1,05 a 1,10) | 6.486 / 11.886 | −45 (−52 a −39) | 50 | 600 |
+| Media por mes y hora | 68.085 | 0,00 (−0,05 a +0,05) | 0,69 (0,68 a 0,71) | 0,94 (0,92 a 0,96) | 9.986 / 11.886 | −16 (−18 a −14) | 71 | 211 |
+| Media y dispersión por mes y hora | 68.085 | +0,02 (−0,14 a +0,18) | 0,79 (0,76 a 0,82) | 1,05 (1,02 a 1,08) | 11.536 / 11.886 | −3 (−11 a +5) | 76 | 156 |
+| Método publicado | 68.085 | 0,00 (−0,13 a +0,14) | 0,77 (0,76 a 0,78) | 1,04 (1,02 a 1,06) | 11.932 / 11.886 | 0 (−5 a +6) | 78 | 100 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,111 (−0,156 a −0,070) | −0,113 (−0,167 a −0,060) | 8 de 9 | 9 de 9 |
+| Media por mes | −0,068 (−0,092 a −0,043) | −0,033 (−0,063 a −0,005) | 6 de 9 | 9 de 9 |
+| Media por mes y hora | +0,077 (+0,063 a +0,089) | +0,099 (+0,081 a +0,116) | 0 de 9 | 8 de 9 |
+| Media y dispersión por mes y hora | −0,020 (−0,047 a +0,003) | −0,013 (−0,048 a +0,021) | 3 de 9 | 8 de 9 |
+
+### B. Fuera de muestra: la tabla publicada (2017–2025) medida en 2009–2016
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 38.734 | −0,65 (−0,73 a −0,58) | 1,08 (1,03 a 1,13) | 1,38 (1,31 a 1,44) | 3.280 / 10.398 | −68 (−76 a −61) | 30 | 890 |
+| Media por mes | 38.734 | −0,31 (−0,39 a −0,24) | 0,97 (0,92 a 1,02) | 1,24 (1,18 a 1,30) | 5.203 / 10.398 | −50 (−57 a −43) | 47 | 649 |
+| Media por mes y hora | 38.734 | −0,17 (−0,24 a −0,12) | 0,81 (0,76 a 0,85) | 1,09 (1,02 a 1,15) | 7.954 / 10.398 | −24 (−28 a −20) | 66 | 306 |
+| Media y dispersión por mes y hora | 38.734 | −0,17 (−0,31 a −0,04) | 0,86 (0,82 a 0,91) | 1,16 (1,10 a 1,22) | 8.954 / 10.398 | −14 (−21 a −8) | 72 | 181 |
+| Método publicado | 38.734 | −0,17 (−0,29 a −0,05) | 0,85 (0,80 a 0,90) | 1,16 (1,08 a 1,22) | 9.314 / 10.398 | −10 (−16 a −5) | 74 | 143 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,230 (−0,268 a −0,192) | −0,222 (−0,265 a −0,177) | 8 de 8 | 8 de 8 |
+| Media por mes | −0,120 (−0,150 a −0,082) | −0,087 (−0,126 a −0,040) | 7 de 8 | 8 de 8 |
+| Media por mes y hora | +0,040 (+0,022 a +0,061) | +0,061 (+0,033 a +0,093) | 0 de 8 | 8 de 8 |
+| Media y dispersión por mes y hora | −0,013 (−0,029 a −0,003) | −0,006 (−0,023 a +0,004) | 3 de 8 | 7 de 8 |
+
+### B2. Fuera de muestra, al revés: ajustado con 2009–2016 y medido en 2017–2025, solo las horas del día con partes en los dos períodos
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 53.680 | −0,46 (−0,50 a −0,41) | 0,97 (0,94 a 1,00) | 1,25 (1,21 a 1,28) | 4.256 / 11.886 | −64 (−71 a −58) | 34 | 848 |
+| Media por mes | 53.680 | +0,19 (+0,14 a +0,24) | 0,90 (0,88 a 0,91) | 1,14 (1,12 a 1,16) | 8.292 / 11.886 | −30 (−36 a −25) | 61 | 399 |
+| Media por mes y hora | 53.680 | +0,17 (+0,13 a +0,22) | 0,75 (0,74 a 0,76) | 1,04 (1,02 a 1,06) | 11.891 / 11.886 | 0 (−2 a +2) | 78 | 37 |
+| Media y dispersión por mes y hora | 53.680 | +0,17 (+0,07 a +0,27) | 0,83 (0,80 a 0,86) | 1,12 (1,08 a 1,16) | 12.709 / 11.886 | +7 (+1 a +12) | 80 | 131 |
+| Método publicado | 53.680 | +0,16 (+0,07 a +0,25) | 0,83 (0,81 a 0,85) | 1,13 (1,11 a 1,15) | 13.258 / 11.886 | +12 (+7 a +15) | 82 | 154 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,138 (−0,168 a −0,101) | −0,113 (−0,153 a −0,066) | 8 de 9 | 9 de 9 |
+| Media por mes | −0,063 (−0,086 a −0,038) | −0,011 (−0,036 a +0,015) | 6 de 9 | 8 de 9 |
+| Media por mes y hora | +0,083 (+0,069 a +0,097) | +0,089 (+0,069 a +0,108) | 0 de 9 | 3 de 9 |
+| Media y dispersión por mes y hora | 0,000 (−0,019 a +0,016) | +0,010 (−0,015 a +0,033) | 2 de 9 | 2 de 9 |
+
+### B3. La prueba B solo en horas de clase, de 7 a 17 h (para comparar con el ensayo de octubre)
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 26.244 | −0,91 (−0,98 a −0,83) | 1,28 (1,21 a 1,34) | 1,57 (1,49 a 1,64) | 3.273 / 10.104 | −68 (−75 a −60) | 31 | 854 |
+| Media por mes | 26.244 | −0,56 (−0,63 a −0,50) | 1,10 (1,04 a 1,16) | 1,39 (1,30 a 1,46) | 5.161 / 10.104 | −49 (−56 a −42) | 48 | 618 |
+| Media por mes y hora | 26.244 | −0,22 (−0,29 a −0,16) | 0,92 (0,85 a 0,97) | 1,22 (1,14 a 1,30) | 7.854 / 10.104 | −22 (−26 a −18) | 67 | 281 |
+| Media y dispersión por mes y hora | 26.244 | −0,22 (−0,36 a −0,08) | 0,98 (0,92 a 1,02) | 1,30 (1,23 a 1,36) | 8.666 / 10.104 | −14 (−20 a −9) | 72 | 180 |
+| Método publicado | 26.244 | −0,22 (−0,35 a −0,10) | 0,96 (0,90 a 1,01) | 1,29 (1,20 a 1,36) | 9.054 / 10.104 | −10 (−16 a −5) | 74 | 136 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,323 (−0,375 a −0,268) | −0,282 (−0,336 a −0,225) | 8 de 8 | 8 de 8 |
+| Media por mes | −0,146 (−0,188 a −0,096) | −0,100 (−0,148 a −0,045) | 7 de 8 | 8 de 8 |
+| Media por mes y hora | +0,040 (+0,015 a +0,068) | +0,065 (+0,029 a +0,103) | 1 de 8 | 8 de 8 |
+| Media y dispersión por mes y hora | −0,018 (−0,035 a −0,006) | −0,008 (−0,025 a +0,003) | 4 de 8 | 7 de 8 |
+
+### C. NO es prueba: la tabla publicada medida en los mismos años con que se ajustó (2017–2025)
+
+| Serie | n | Sesgo, °C | MAE, °C | RMSE, °C | Horas ≥ 30 °C: serie / Albrook | Error del total, % | Coinciden en la hora, % | Error medio por año, h |
+|---|---|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 68.085 | −0,34 (−0,40 a −0,28) | 0,88 (0,84 a 0,93) | 1,15 (1,10 a 1,21) | 4.256 / 11.886 | −64 (−71 a −58) | 34 | 848 |
+| Media por mes | 68.085 | 0,00 (−0,06 a +0,06) | 0,83 (0,81 a 0,85) | 1,06 (1,04 a 1,09) | 6.488 / 11.886 | −45 (−51 a −40) | 50 | 600 |
+| Media por mes y hora | 68.085 | 0,00 (−0,04 a +0,04) | 0,68 (0,67 a 0,70) | 0,93 (0,91 a 0,95) | 10.016 / 11.886 | −16 (−18 a −14) | 71 | 208 |
+| Media y dispersión por mes y hora | 68.085 | 0,00 (−0,09 a +0,09) | 0,74 (0,72 a 0,75) | 0,99 (0,97 a 1,01) | 11.394 / 11.886 | −4 (−10 a +1) | 76 | 99 |
+| Método publicado | 68.085 | 0,00 (−0,08 a +0,08) | 0,72 (0,71 a 0,74) | 0,99 (0,97 a 1,01) | 11.866 / 11.886 | 0 (−5 a +4) | 79 | 74 |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, °C | RMSE, °C | Años con menor RMSE | Años con mejor total de 30 °C |
+|---|---|---|---|---|
+| ERA5 sin ajustar | −0,156 (−0,197 a −0,117) | −0,163 (−0,213 a −0,111) | 9 de 9 | 9 de 9 |
+| Media por mes | −0,106 (−0,126 a −0,085) | −0,076 (−0,102 a −0,049) | 9 de 9 | 9 de 9 |
+| Media por mes y hora | +0,041 (+0,030 a +0,052) | +0,058 (+0,044 a +0,074) | 0 de 9 | 9 de 9 |
+| Media y dispersión por mes y hora | −0,015 (−0,028 a −0,004) | −0,004 (−0,020 a +0,012) | 4 de 9 | 6 de 9 |
+
+## Humedad específica
+
+### A. Fuera de muestra, un año fuera, 2017–2025
+
+| Serie | n | Sesgo, g/kg | MAE, g/kg | RMSE, g/kg |
+|---|---|---|---|---|
+| ERA5 sin ajustar | 68.082 | +0,44 (+0,28 a +0,58) | 0,83 (0,77 a 0,89) | 1,05 (0,98 a 1,13) |
+| Una resta para todo el año | 68.082 | 0,00 (−0,18 a +0,15) | 0,74 (0,68 a 0,82) | 0,97 (0,88 a 1,07) |
+| Método publicado | 68.082 | −0,01 (−0,19 a +0,15) | 0,72 (0,67 a 0,78) | 0,93 (0,86 a 1,02) |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, g/kg | RMSE, g/kg | Años con menor RMSE |
+|---|---|---|---|
+| ERA5 sin ajustar | −0,110 (−0,159 a −0,058) | −0,125 (−0,192 a −0,049) | 8 de 9 |
+| Una resta para todo el año | −0,028 (−0,043 a −0,012) | −0,036 (−0,052 a −0,019) | 7 de 9 |
+
+### B. Fuera de muestra: la tabla publicada en 2009–2016
+
+| Serie | n | Sesgo, g/kg | MAE, g/kg | RMSE, g/kg |
+|---|---|---|---|---|
+| ERA5 sin ajustar | 38.536 | +0,91 (+0,76 a +1,10) | 1,15 (1,05 a 1,29) | 1,47 (1,34 a 1,66) |
+| Una resta para todo el año | 38.536 | +0,47 (+0,32 a +0,66) | 0,95 (0,88 a 1,05) | 1,25 (1,14 a 1,41) |
+| Método publicado | 38.536 | +0,47 (+0,32 a +0,65) | 0,90 (0,83 a 1,01) | 1,19 (1,09 a 1,34) |
+
+Diferencia pareada, método menos referencia (negativo = el método se equivoca menos), y años en que gana:
+
+| Contra | MAE, g/kg | RMSE, g/kg | Años con menor RMSE |
+|---|---|---|---|
+| ERA5 sin ajustar | −0,244 (−0,283 a −0,209) | −0,279 (−0,321 a −0,243) | 8 de 8 |
+| Una resta para todo el año | −0,042 (−0,062 a −0,019) | −0,055 (−0,079 a −0,027) | 6 de 8 |
+
+## Prueba A por mes y por hora (temperatura, °C)
+
+### Por mes
+
+| | n | Sesgo antes | Sesgo después | MAE antes | MAE después | RMSE antes | RMSE después | ≥ 30 °C al año: antes / después / Albrook | Error del total después, % |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5.811 | −0,41 (−0,53 a −0,33) | +0,01 (−0,14 a +0,16) | 0,83 (0,78 a 0,89) | 0,59 (0,56 a 0,61) | 1,07 (1,01 a 1,14) | 0,78 (0,73 a 0,83) | 45 / 148 / 148 | 0 (−12 a +10) |
+| 2 | 5.290 | −0,81 (−1,02 a −0,65) | −0,01 (−0,20 a +0,16) | 1,02 (0,91 a 1,16) | 0,59 (0,55 a 0,63) | 1,33 (1,20 a 1,46) | 0,79 (0,72 a 0,86) | 54 / 168 / 170 | −1 (−11 a +9) |
+| 3 | 5.757 | −0,92 (−1,15 a −0,71) | +0,01 (−0,19 a +0,22) | 1,14 (1,00 a 1,30) | 0,70 (0,64 a 0,76) | 1,48 (1,32 a 1,65) | 0,94 (0,85 a 1,02) | 84 / 204 / 206 | −1 (−7 a +7) |
+| 4 | 5.392 | −0,66 (−0,80 a −0,53) | −0,01 (−0,14 a +0,11) | 1,03 (0,93 a 1,15) | 0,75 (0,70 a 0,80) | 1,35 (1,23 a 1,49) | 1,07 (0,99 a 1,16) | 87 / 172 / 171 | 0 (−7 a +7) |
+| 5 | 5.302 | −0,39 (−0,52 a −0,28) | 0,00 (−0,14 a +0,18) | 0,88 (0,81 a 0,96) | 0,80 (0,76 a 0,85) | 1,14 (1,06 a 1,24) | 1,09 (1,04 a 1,15) | 48 / 112 / 111 | 0 (−7 a +6) |
+| 6 | 5.522 | −0,18 (−0,24 a −0,12) | −0,01 (−0,33 a +0,23) | 0,83 (0,78 a 0,89) | 0,85 (0,78 a 0,95) | 1,06 (1,00 a 1,13) | 1,11 (1,02 a 1,23) | 22 / 70 / 69 | +1 (−17 a +15) |
+| 7 | 5.804 | −0,12 (−0,18 a −0,07) | 0,00 (−0,12 a +0,14) | 0,81 (0,77 a 0,86) | 0,81 (0,80 a 0,83) | 1,07 (1,02 a 1,12) | 1,10 (1,07 a 1,13) | 38 / 91 / 90 | +1 (−10 a +9) |
+| 8 | 5.861 | −0,10 (−0,15 a −0,06) | 0,00 (−0,17 a +0,18) | 0,83 (0,78 a 0,88) | 0,83 (0,79 a 0,86) | 1,08 (1,01 a 1,15) | 1,11 (1,05 a 1,16) | 25 / 81 / 80 | +1 (−10 a +13) |
+| 9 | 5.634 | −0,13 (−0,21 a −0,06) | 0,00 (−0,15 a +0,15) | 0,85 (0,82 a 0,88) | 0,84 (0,82 a 0,86) | 1,08 (1,04 a 1,13) | 1,11 (1,08 a 1,14) | 16 / 64 / 63 | +2 (−21 a +25) |
+| 10 | 5.803 | −0,17 (−0,24 a −0,09) | +0,01 (−0,14 a +0,18) | 0,82 (0,79 a 0,84) | 0,81 (0,78 a 0,83) | 1,05 (1,01 a 1,09) | 1,07 (1,03 a 1,09) | 7 / 49 / 48 | +1 (−21 a +22) |
+| 11 | 5.828 | −0,04 (−0,11 a +0,03) | −0,01 (−0,18 a +0,17) | 0,73 (0,70 a 0,76) | 0,74 (0,72 a 0,76) | 0,95 (0,91 a 0,99) | 1,00 (0,98 a 1,02) | 10 / 43 / 43 | +2 (−22 a +22) |
+| 12 | 6.081 | −0,18 (−0,24 a −0,13) | +0,01 (−0,12 a +0,15) | 0,82 (0,78 a 0,85) | 0,68 (0,64 a 0,72) | 1,06 (1,02 a 1,09) | 0,92 (0,88 a 0,97) | 37 / 120 / 121 | 0 (−14 a +12) |
+
+### Por hora del día (hora de Panamá)
+
+| | n | Sesgo antes | Sesgo después | MAE antes | MAE después | RMSE antes | RMSE después | ≥ 30 °C al año: antes / después / Albrook | Error del total después, % |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2.047 | +0,10 (+0,02 a +0,18) | +0,01 (−0,11 a +0,12) | 0,54 (0,52 a 0,57) | 0,59 (0,55 a 0,64) | 0,68 (0,65 a 0,71) | 0,75 (0,70 a 0,81) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 1 | 2.070 | +0,05 (−0,01 a +0,10) | 0,00 (−0,14 a +0,12) | 0,54 (0,51 a 0,57) | 0,60 (0,55 a 0,64) | 0,68 (0,65 a 0,72) | 0,77 (0,71 a 0,83) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 2 | 2.054 | +0,08 (+0,02 a +0,15) | 0,00 (−0,09 a +0,10) | 0,55 (0,51 a 0,57) | 0,60 (0,56 a 0,64) | 0,69 (0,65 a 0,72) | 0,77 (0,72 a 0,80) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 3 | 2.045 | +0,10 (+0,04 a +0,16) | +0,01 (−0,13 a +0,14) | 0,55 (0,52 a 0,58) | 0,62 (0,58 a 0,66) | 0,70 (0,67 a 0,73) | 0,79 (0,74 a 0,84) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 4 | 2.063 | +0,10 (+0,04 a +0,16) | 0,00 (−0,14 a +0,14) | 0,55 (0,53 a 0,58) | 0,62 (0,59 a 0,66) | 0,70 (0,68 a 0,73) | 0,79 (0,75 a 0,85) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 5 | 2.052 | +0,28 (+0,21 a +0,34) | +0,01 (−0,12 a +0,16) | 0,56 (0,55 a 0,58) | 0,57 (0,54 a 0,61) | 0,72 (0,69 a 0,74) | 0,73 (0,70 a 0,77) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 6 | 3.129 | +0,33 (+0,28 a +0,38) | 0,00 (−0,08 a +0,10) | 0,57 (0,56 a 0,59) | 0,56 (0,53 a 0,58) | 0,73 (0,71 a 0,75) | 0,70 (0,68 a 0,73) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 7 | 3.189 | +0,30 (+0,25 a +0,36) | 0,00 (−0,09 a +0,10) | 0,57 (0,55 a 0,59) | 0,57 (0,55 a 0,58) | 0,72 (0,70 a 0,74) | 0,72 (0,70 a 0,74) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 8 | 3.179 | −0,30 (−0,35 a −0,24) | +0,01 (−0,07 a +0,10) | 0,57 (0,55 a 0,60) | 0,57 (0,55 a 0,59) | 0,73 (0,70 a 0,76) | 0,73 (0,71 a 0,75) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 9 | 3.176 | −0,64 (−0,67 a −0,60) | 0,00 (−0,09 a +0,09) | 0,84 (0,81 a 0,87) | 0,66 (0,64 a 0,68) | 1,02 (0,98 a 1,06) | 0,86 (0,84 a 0,88) | 0 / 14 / 12 | +17 (−14 a +44) |
+| 10 | 3.179 | −0,83 (−0,88 a −0,79) | +0,01 (−0,10 a +0,13) | 1,05 (1,02 a 1,08) | 0,75 (0,72 a 0,78) | 1,25 (1,21 a 1,28) | 0,98 (0,95 a 1,01) | 7 / 88 / 87 | +1 (−14 a +12) |
+| 11 | 3.178 | −1,10 (−1,19 a −1,03) | 0,00 (−0,10 a +0,12) | 1,35 (1,29 a 1,41) | 0,84 (0,80 a 0,88) | 1,56 (1,50 a 1,62) | 1,11 (1,08 a 1,14) | 29 / 171 / 170 | 0 (−6 a +6) |
+| 12 | 3.176 | −0,99 (−1,08 a −0,92) | 0,00 (−0,09 a +0,10) | 1,34 (1,29 a 1,39) | 0,91 (0,87 a 0,96) | 1,57 (1,52 a 1,64) | 1,21 (1,17 a 1,25) | 89 / 208 / 207 | 0 (−3 a +3) |
+| 13 | 3.181 | −0,96 (−1,02 a −0,90) | −0,01 (−0,11 a +0,09) | 1,44 (1,39 a 1,49) | 1,07 (1,02 a 1,13) | 1,70 (1,65 a 1,76) | 1,42 (1,35 a 1,51) | 109 / 210 / 210 | 0 (−3 a +3) |
+| 14 | 3.164 | −0,84 (−0,92 a −0,77) | −0,01 (−0,15 a +0,11) | 1,52 (1,46 a 1,58) | 1,20 (1,14 a 1,25) | 1,79 (1,74 a 1,85) | 1,58 (1,50 a 1,65) | 98 / 190 / 191 | 0 (−4 a +3) |
+| 15 | 3.166 | −0,74 (−0,81 a −0,67) | +0,01 (−0,14 a +0,16) | 1,46 (1,40 a 1,52) | 1,19 (1,14 a 1,23) | 1,73 (1,66 a 1,80) | 1,55 (1,50 a 1,59) | 74 / 162 / 161 | +1 (−7 a +8) |
+| 16 | 3.197 | −0,56 (−0,64 a −0,49) | −0,01 (−0,18 a +0,16) | 1,31 (1,27 a 1,35) | 1,09 (1,06 a 1,12) | 1,58 (1,54 a 1,62) | 1,42 (1,38 a 1,46) | 52 / 139 / 139 | 0 (−8 a +8) |
+| 17 | 3.173 | −0,79 (−0,87 a −0,71) | −0,01 (−0,13 a +0,11) | 1,22 (1,18 a 1,28) | 0,89 (0,86 a 0,92) | 1,48 (1,42 a 1,53) | 1,16 (1,11 a 1,20) | 13 / 101 / 102 | −1 (−11 a +8) |
+| 18 | 3.176 | −0,51 (−0,57 a −0,43) | 0,00 (−0,11 a +0,11) | 0,91 (0,87 a 0,96) | 0,74 (0,71 a 0,77) | 1,12 (1,07 a 1,17) | 0,96 (0,92 a 1,00) | 2 / 37 / 38 | −2 (−22 a +13) |
+| 19 | 3.094 | −0,14 (−0,20 a −0,07) | −0,02 (−0,13 a +0,08) | 0,64 (0,61 a 0,66) | 0,64 (0,62 a 0,67) | 0,81 (0,77 a 0,84) | 0,83 (0,80 a 0,86) | 0 / 4 / 4 | (menos de 10 h al año) |
+| 20 | 3.118 | +0,02 (−0,04 a +0,07) | −0,01 (−0,12 a +0,08) | 0,57 (0,55 a 0,59) | 0,60 (0,57 a 0,64) | 0,73 (0,71 a 0,74) | 0,77 (0,73 a 0,82) | 0 / 0 / 1 | (menos de 10 h al año) |
+| 21 | 3.091 | +0,03 (−0,01 a +0,07) | −0,01 (−0,10 a +0,07) | 0,55 (0,53 a 0,56) | 0,57 (0,54 a 0,60) | 0,69 (0,68 a 0,71) | 0,73 (0,70 a 0,77) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 22 | 3.114 | +0,01 (−0,04 a +0,06) | 0,00 (−0,08 a +0,08) | 0,53 (0,51 a 0,54) | 0,56 (0,53 a 0,58) | 0,67 (0,65 a 0,69) | 0,71 (0,68 a 0,74) | 0 / 0 / 0 | (menos de 10 h al año) |
+| 23 | 2.074 | +0,08 (0,00 a +0,17) | 0,00 (−0,13 a +0,12) | 0,53 (0,52 a 0,54) | 0,57 (0,56 a 0,59) | 0,68 (0,66 a 0,69) | 0,73 (0,72 a 0,75) | 0 / 0 / 0 | (menos de 10 h al año) |
+
+### Por año
+
+| Año | n | Sesgo antes | Sesgo después | Horas ≥ 30 °C: antes / media por mes y hora / media y dispersión / método / Albrook |
+|---|---|---|---|---|
+| 2017 | 5.636 | −0,47 | +0,03 | 408 / 1.006 / 1.165 / 1.233 / 1.203 |
+| 2018 | 5.980 | −0,42 | −0,11 | 283 / 941 / 1.003 / 1.067 / 1.196 |
+| 2019 | 6.625 | −0,44 | −0,01 | 478 / 1.167 / 1.337 / 1.406 / 1.403 |
+| 2020 | 7.883 | −0,35 | −0,09 | 502 / 1.116 / 1.258 / 1.306 / 1.324 |
+| 2021 | 8.228 | −0,23 | −0,09 | 285 / 937 / 1.011 / 1.082 / 1.179 |
+| 2022 | 8.343 | −0,24 | −0,25 | 190 / 824 / 780 / 856 / 983 |
+| 2023 | 8.461 | −0,39 | +0,19 | 738 / 1.494 / 1.887 / 1.874 / 1.772 |
+| 2024 | 8.345 | −0,37 | +0,18 | 813 / 1.388 / 1.703 / 1.713 / 1.556 |
+| 2025 | 8.584 | −0,20 | +0,11 | 559 / 1.137 / 1.311 / 1.363 / 1.270 |
+
+## Distribución (temperatura, °C)
+
+### Prueba A, 2017–2025
+
+| Serie | P1 | P5 | P25 | P50 | P75 | P95 | P99 | Desviación | Distancia media entre cuantiles, por año y hora |
+|---|---|---|---|---|---|---|---|---|---|
+| Albrook | 23,2 | 24,1 | 25,6 | 27,0 | 29,1 | 31,9 | 33,3 | 2,42 |  |
+| ERA5 sin ajustar | 24,0 | 24,7 | 25,8 | 26,8 | 28,3 | 30,2 | 31,0 | 1,69 | 0,67 (0,62 a 0,72) |
+| Media por mes | 24,5 | 25,1 | 26,0 | 27,1 | 28,6 | 30,6 | 31,7 | 1,74 | 0,60 (0,56 a 0,64) |
+| Media por mes y hora | 23,8 | 24,5 | 25,7 | 27,0 | 29,0 | 31,4 | 32,5 | 2,16 | 0,37 (0,34 a 0,39) |
+| Media y dispersión por mes y hora | 23,2 | 24,2 | 25,6 | 27,0 | 29,0 | 32,0 | 33,7 | 2,44 | 0,20 (0,17 a 0,23) |
+| Método publicado | 23,2 | 24,1 | 25,6 | 27,0 | 29,1 | 31,9 | 33,3 | 2,43 | 0,17 (0,14 a 0,20) |
+
+Distancia, método menos media por mes: −0,430 (−0,481 a −0,376) °C; el método queda más cerca en 9 de 9 años.
+
+Distancia, método menos media por mes y hora: −0,195 (−0,236 a −0,153) °C; el método queda más cerca en 9 de 9 años.
+
+Distancia, método menos media y dispersión por mes y hora: −0,026 (−0,035 a −0,017) °C; el método queda más cerca en 9 de 9 años.
+
+### Prueba B, 2009–2016
+
+| Serie | P1 | P5 | P25 | P50 | P75 | P95 | P99 | Desviación | Distancia media entre cuantiles, por año y hora |
+|---|---|---|---|---|---|---|---|---|---|
+| Albrook | 23,4 | 24,4 | 26,2 | 28,0 | 30,2 | 32,3 | 33,5 | 2,50 |  |
+| ERA5 sin ajustar | 24,2 | 25,0 | 26,3 | 27,5 | 28,8 | 30,3 | 31,2 | 1,66 | 0,90 (0,84 a 0,96) |
+| Media por mes | 24,6 | 25,3 | 26,5 | 27,8 | 29,2 | 30,9 | 31,8 | 1,73 | 0,74 (0,68 a 0,79) |
+| Media por mes y hora | 23,9 | 24,8 | 26,4 | 27,9 | 29,6 | 31,7 | 32,6 | 2,13 | 0,47 (0,42 a 0,52) |
+| Media y dispersión por mes y hora | 23,3 | 24,4 | 26,1 | 27,7 | 29,8 | 32,3 | 33,9 | 2,46 | 0,34 (0,27 a 0,41) |
+| Método publicado | 23,3 | 24,4 | 26,1 | 27,8 | 29,9 | 32,2 | 33,4 | 2,46 | 0,30 (0,23 a 0,37) |
+
+Distancia, método menos media por mes: −0,436 (−0,503 a −0,350) °C; el método queda más cerca en 8 de 8 años.
+
+Distancia, método menos media por mes y hora: −0,173 (−0,219 a −0,121) °C; el método queda más cerca en 8 de 8 años.
+
+Distancia, método menos media y dispersión por mes y hora: −0,037 (−0,050 a −0,026) °C; el método queda más cerca en 8 de 8 años.
+
+### Sensibilidad del conteo, prueba A: error del total de horas, %
+
+| Umbral | Media por mes | Media por mes y hora | Media y dispersión | Método |
+|---|---|---|---|---|
+| 28 °C | −6 (−7 a −4) | +1 (0 a +4) | −2 (−6 a +3) | 0 (−4 a +4) |
+| 29 °C | −22 (−26 a −19) | −4 (−5 a −2) | −2 (−8 a +2) | 0 (−4 a +4) |
+| 30 °C | −46 (−51 a −40) | −16 (−18 a −14) | −4 (−10 a +2) | 0 (−5 a +4) |
+| 31 °C | −69 (−77 a −62) | −30 (−36 a −23) | −3 (−12 a +5) | 0 (−8 a +6) |
+| 32 °C | −91 (−95 a −86) | −47 (−58 a −35) | +8 (−10 a +24) | +1 (−15 a +17) |
+| Parte entero ≥ 30 contra serie ≥ 29,5 °C, sin ruido | −33 (−38 a −28) | −9 (−10 a −7) | −3 (−8 a +2) | 0 (−4 a +3) |
+
+## Confort fuera de muestra (horas con parte)
+
+Para Albrook, la media de los 7 días anteriores es la de la serie del método, porque hasta 2018 no hay noches.
+
+### ASHRAE 55 en horas de clase. Prueba A, 2017–2025 (34.958 horas)
+
+| Serie | Aire quieto, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo | Con 0,6 m/s, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo |
+|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 83,2 | +20,3 (+18,5 a +21,9) | 20,3 | 97,9 | +17,6 (+16,5 a +18,9) | 17,6 |
+| Media por mes | 77,9 | +15,0 (+13,2 a +16,6) | 15,0 | 95,0 | +14,8 (+13,3 a +16,2) | 14,8 |
+| Media por mes y hora | 67,2 | +4,4 (+3,4 a +5,2) | 4,4 | 86,3 | +6,1 (+4,7 a +7,3) | 6,1 |
+| Media y dispersión por mes y hora | 64,5 | +1,7 (0,0 a +3,4) | 2,6 | 80,7 | +0,5 (−1,2 a +2,1) | 2,2 |
+| Método publicado | 63,0 | +0,2 (−1,3 a +1,6) | 1,9 | 80,3 | +0,1 (−1,3 a +1,4) | 1,7 |
+| Albrook | 62,9 |  |  | 80,2 |  |  |
+
+### ASHRAE 55 en horas de clase. Prueba B, la tabla publicada en 2009–2016 (26.244 horas)
+
+| Serie | Aire quieto, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo | Con 0,6 m/s, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo |
+|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 82,9 | +25,8 (+23,0 a +28,3) | 25,8 | 97,8 | +21,9 (+19,1 a +24,2) | 21,9 |
+| Media por mes | 76,6 | +19,6 (+17,4 a +21,7) | 19,6 | 95,1 | +19,2 (+16,2 a +21,7) | 19,2 |
+| Media por mes y hora | 65,5 | +8,4 (+7,0 a +9,9) | 8,4 | 85,5 | +9,7 (+7,4 a +11,6) | 9,7 |
+| Media y dispersión por mes y hora | 62,8 | +5,8 (+3,8 a +7,7) | 5,8 | 80,0 | +4,1 (+1,5 a +6,8) | 4,6 |
+| Método publicado | 61,3 | +4,2 (+2,5 a +6,0) | 4,2 | 79,4 | +3,5 (+1,2 a +5,8) | 3,9 |
+| Albrook | 57,0 |  |  | 75,9 |  |  |
+
+Control con la media de 7 días del propio Albrook, donde los 7 días tienen 20 partes o más (19.957 horas): Albrook 63,1 %, método 63,1 %.
+
+Oscilación diaria media por mes, en días de 2019–2025 con 20 partes o más (°C, enero a diciembre):
+
+- Albrook: 7,5 · 7,9 · 8,3 · 7,3 · 6,0 · 5,2 · 5,8 · 5,7 · 5,6 · 5,4 · 5,3 · 6,7
+- ERA5 sin ajustar: 5,2 · 5,5 · 5,7 · 5,0 · 4,3 · 3,8 · 4,3 · 4,2 · 3,9 · 3,7 · 3,8 · 4,6
+- Media por mes y hora: 7,0 · 7,6 · 7,8 · 6,6 · 5,1 · 4,5 · 5,0 · 4,9 · 4,7 · 4,6 · 4,5 · 6,0
+- Método publicado: 7,3 · 7,9 · 8,2 · 7,1 · 5,8 · 5,2 · 5,6 · 5,7 · 5,6 · 5,3 · 5,1 · 6,4
+
+El UTCI va con la temperatura y la humedad de cada serie y el mismo viento y la misma radiación de ERA5; horas de día.
+
+### UTCI. Prueba A, 2017–2025 (35.814 horas)
+
+| Serie | 38 °C o más al sol, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo | 32 °C o más bajo el alero, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo |
+|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 21,3 | −8,7 (−9,4 a −8,0) | 8,7 | 37,8 | −9,3 (−10,4 a −8,2) | 9,3 |
+| Media por mes (y humedad por mes) | 23,0 | −7,0 (−7,6 a −6,2) | 7,0 | 40,0 | −7,1 (−8,3 a −5,8) | 7,1 |
+| Método publicado | 30,5 | +0,5 (−0,8 a +1,6) | 1,5 | 46,9 | −0,3 (−2,3 a +1,2) | 2,0 |
+| Con el aire de Albrook | 30,0 |  |  | 47,1 |  |  |
+
+### UTCI. Prueba B, la tabla publicada en 2009–2016 (26.449 horas)
+
+| Serie | 38 °C o más al sol, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo | 32 °C o más bajo el alero, % | Diferencia con Albrook, puntos | Diferencia por año, sin signo |
+|---|---|---|---|---|---|---|
+| ERA5 sin ajustar | 21,3 | −8,9 (−9,6 a −8,2) | 8,9 | 37,2 | −9,1 (−9,8 a −8,5) | 9,1 |
+| Media por mes (y humedad por mes) | 23,1 | −7,1 (−7,8 a −6,5) | 7,1 | 39,2 | −7,1 (−7,9 a −6,4) | 7,1 |
+| Método publicado | 30,5 | +0,2 (−0,8 a +1,2) | 1,3 | 46,6 | +0,3 (−1,3 a +1,7) | 1,8 |
+| Con el aire de Albrook | 30,2 |  |  | 46,3 |  |  |
+
+## Lo que publica el visor
+
+`ajuste_albrook.json` rehecho desde los METAR: idéntico byte a byte. `confort.json` rehecho: idéntico byte a byte.
+
+Margen: error estándar por jackknife de los 9 años de calibración (se rehace el ajuste nueve veces, cada vez sin un año). Mide solo cuánto depende la cifra de los años elegidos; no incluye el error de ERA5, el de la estación ni la distancia al edificio.
+
+| Cifra, 2001–2025 | Publicado | ± jackknife | Mín. y máx. quitando un año | Calibrando con 2009–2025 | ERA5 sin ajustar |
+|---|---|---|---|---|---|
+| Horas de 30 °C o más al año | 1.310 | 29 | 1.297 a 1.329 | 1.379 | 442 |
+| Año con menos | 896 | 33 | 879 a 914 | 925 | 199 |
+| Año con más | 1.952 | 23 | 1.944 a 1.972 | 2.047 | 866 |
+| Máxima, °C | 35,6 | 0,3 | 35,5 a 35,9 | 35,6 | 32,8 |
+| Sol del lado SO en esas horas, % | 70,7 | 0,4 | 70,4 a 70,8 | 71,0 | 78,0 |
+| Ídem con directa de 120 W/m² o más, % | 69,2 | 0,4 | 68,9 a 69,4 | 69,1 | 77,2 |
+| Givoni, aire quieto, % | 3,1 | 0,3 | 3,0 a 3,3 | 3,8 | 1,3 |
+| Givoni, con brisa, % | 43,8 | 3,0 | 42,5 a 46,6 | 49,1 | 47,5 |
+| ASHRAE 55, aire quieto, % | 63,4 | 0,4 | 63,1 a 63,6 | 61,9 | 83,9 |
+| ASHRAE 55, 0,6 m/s, % | 80,8 | 0,7 | 80,3 a 81,0 | 79,5 | 98,2 |
+| UTCI al sol, estrés muy fuerte (38 a 46 °C), % | 28,1 | 0,6 | 27,7 a 28,5 | 28,4 | 19,6 |
+| UTCI al sol, estrés fuerte (32 a 38 °C), % | 48,3 | 0,3 | 48,1 a 48,4 | 48,2 | 56,6 |
+| UTCI bajo el alero, estrés fuerte, % | 43,0 | 0,8 | 42,2 a 43,3 | 42,9 | 35,0 |
+| Alivio medio del alero, °C | 3,9 | 0,0 | 3,9 a 3,9 | 3,9 | 3,9 |
+
+Remuestreando los años de calibración (497 de 500 remuestreos válidos): horas de 30 °C, 1.258 a 1.377 al año; ASHRAE 55, 62,3 a 64,4 %; con 0,6 m/s, 79,5 a 81,7 %.
+
+Por períodos (2009–2016 hasta 2016, 2017–2025 después): 1.407 horas de 30 °C al año; ASHRAE 55, 61,1 %; Givoni con brisa, 52,5 %.
+
+Con otras 20 semillas para desredondear los METAR: 1.299 a 1.315 horas de 30 °C al año.
+
+Tabla publicada menos Albrook antes de 2017 (2009–2016 · 2001–2008 · 2001–2016): de 12 a 17 h, −0,31 · −0,61 · −0,39 °C; humedad, todas las horas, +0,47 · +1,04 · +0,60 g/kg.
+
+### Por qué el ensayo daba 1.386
+
+| Nudos | ERA5 | Tabla | Horas de 30 °C al año |
+|---|---|---|---|
+| 99 | redondeado a 1/6 °C | sin redondear | 1.385,9 |
+| 99 | redondeado a 1/6 °C | a centésimas | 1.315,9 |
+| 23 | redondeado a 1/6 °C | sin redondear | 1.334,1 |
+| 23 | redondeado a 1/6 °C | a centésimas | 1.316,2 |
+| 99 | desredondeado | sin redondear | 1.312,2 |
+| 23 | desredondeado | a centésimas (publicado) | 1.310,2 |
+
+Máxima de Albrook en los partes de rutina, sin los de 37 °C o más: 36 °C.
