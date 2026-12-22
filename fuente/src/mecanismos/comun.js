@@ -9,7 +9,7 @@ export const tramo = (m, a, b) => Math.min(1, Math.max(0, (m - a) / (b - a)));
 export const CERTEZA = {
   foto: 'Confirmado en foto del 106',
   medido: 'Medido en el modelo',     // como el piloto: en las fichas, «medido» es siempre medido en el modelo, no en obra
-  modelo: 'Del modelo, escala ±12 %',
+  modelo: 'Medidas de la maqueta, sin comprobar en sitio',
   equipo: 'Lo informa el equipo del proyecto, sin foto',
   general: 'Principio general del tipo',
   nosabe: 'No se sabe',

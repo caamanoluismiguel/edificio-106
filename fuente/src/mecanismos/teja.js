@@ -103,7 +103,7 @@ export function crear(k) {
     etiqueta: 'Recorrido del agua',
     escala: '1:5 · TEJA DEL MODELO',
     morfologia: 'El canal es una curva abierta que recoge el agua y la cobija tapa la junta entre dos canales. Cada fila monta sobre la de abajo, así el agua pasa por encima del solape.',
-    rotulo: 'Canal y cobija, en fotos del 106. Las medidas son las del modelo, escala ±12 %. El material (barro o concreto), el tamaño real y la fijación no se saben.',
+    rotulo: 'Canal y cobija, en fotos del 106. Las medidas son las de la maqueta, sin comprobar en sitio. El material (barro o concreto), el tamaño real y la fijación no se saben.',
     sello: 'Forma en foto · medidas del modelo · la fijación no se sabe',
     certeza: [
       { que: 'Teja curva de canal y cobija', nivel: 'foto' },

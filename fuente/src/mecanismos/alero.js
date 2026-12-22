@@ -93,7 +93,7 @@ export function crear(k) {
     etiqueta: 'Prueba un ángulo · sin fecha',
     escala: '1:25 · CORTE DEL PISO 2',
     morfologia: 'Un vuelo horizontal tapa el vidrio del sol alto y deja pasar el bajo. Cuánto tapa depende solo del ángulo de perfil del sol sobre la fachada y del vuelo.',
-    rotulo: 'Corte del piso 2, el mismo del 106. Geometría del modelo, escala ±12 %. El ángulo de perfil lo da el sol del 106 para la fecha, la hora y la fachada; sin fecha, el control es solo una prueba.',
+    rotulo: 'Corte del piso 2, el mismo del 106. Son medidas de la maqueta, sin comprobar en sitio. El ángulo de perfil lo da el sol del 106 para la fecha, la hora y la fachada; sin fecha, el control es solo una prueba.',
     sello: 'Geometría del modelo · sol calculado',
     certeza: [
       { que: 'Alero, ménsula y cabios', nivel: 'foto' },

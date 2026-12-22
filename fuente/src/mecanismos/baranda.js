@@ -44,7 +44,7 @@ export function crear(k) {
     etiqueta: 'Empujar el pasamanos',
     escala: '1:20 · BARANDA DE LA RAMPA',
     morfologia: 'Un pasamanos redondo de 5,4 cm sobre postes cada 0,98 m. Lo que la mano empuja arriba llega como giro a la base del poste, y ahí trabaja el anclaje.',
-    rotulo: 'La baranda está en fotos del 106; sus medidas son del modelo, escala ±12 %. El anclaje no se ve: placa con pernos y poste empotrado son dos variantes del tipo, en trazo discontinuo. El giro está exagerado para que se vea.',
+    rotulo: 'La baranda está en fotos del 106; sus medidas son las de la maqueta, sin comprobar en sitio. El anclaje no se ve: placa con pernos y poste empotrado son dos variantes del tipo, en trazo discontinuo. El giro está exagerado para que se vea.',
     sello: 'Baranda: foto · anclaje: variante del tipo · giro exagerado',
     certeza: [
       { que: 'Baranda metálica de la rampa', nivel: 'foto' },

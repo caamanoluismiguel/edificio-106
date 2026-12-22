@@ -62,7 +62,7 @@ export function crear(k) {
     camara: { pos: [-2.0, 6.5, 13.0], obj: [2.5, 0.6, 1.0] },
     etiqueta: 'Subida por la rampa',
     escala: '1:50 · ENTRADA SE',
-    rotulo: `Pendiente de cada tramo en el modelo: ${num(pend, 1)} % (0,48 m en 5,90 m). Cotas inferidas y escala ±12 %: no se puede decir si cumple una norma.`,
+    rotulo: `Pendiente de cada tramo en el modelo: ${num(pend, 1)} % (0,48 m en 5,90 m). Cotas inferidas, sin comprobar en sitio: no se puede decir si cumple una norma.`,
     morfologia: 'Para subir la misma altura, la rampa cambia altura por largo: dos tramos con un descanso y el giro pegado al muro, contra siete peldaños.',
     sello: 'Rampa en foto · cotas inferidas del modelo',
     certeza: [

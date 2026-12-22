@@ -22,8 +22,8 @@
     "0,65 m"
    ],
    [
-    "Escala del modelo",
-    "±12 %"
+    "Medidas",
+    "de la maqueta, sin comprobar en sitio"
    ]
   ],
   "principio": "Una base alta suele separar el cuerpo de un edificio del suelo húmedo y de la salpicadura.",
@@ -775,11 +775,11 @@
    ],
    [
     "Recorrido en planta baja",
-    "0,77 m en los 25 vanos de 1,63 m (SE, NO y NE) y 0,66 m en los 7 de 1,40 m (SO), del modelo, escala ±12 %"
+    "0,77 m en los 25 vanos de 1,63 m (SE, NO y NE) y 0,66 m en los 7 de 1,40 m (SO): medidas de la maqueta, sin comprobar en sitio"
    ],
    [
     "Recorrido en pisos 2 y 3",
-    "0,75 m en los 79 vanos de 1,58 m, ventanas inferidas, escala ±12 %"
+    "0,75 m en los 79 vanos de 1,58 m, ventanas inferidas, sin comprobar en sitio"
    ],
    [
     "Hojas en el modelo",
@@ -1649,7 +1649,7 @@
    ],
    [
     "Si cumplen la lista",
-    "no se puede decir con escala de ±12 %"
+    "no se puede decir: son medidas de la maqueta, sin comprobar en sitio"
    ]
   ],
   "foto_que_falta": "Una cinta en un peldaño de la escalera NO.",
@@ -1699,7 +1699,7 @@
    ],
    [
     "Si cumplen la lista",
-    "no se puede decir con escala de ±12 %"
+    "no se puede decir: son medidas de la maqueta, sin comprobar en sitio"
    ]
   ],
   "foto_que_falta": "Una cinta en un peldaño de la escalera NO.",
@@ -1749,7 +1749,7 @@
    ],
    [
     "Si cumplen la lista",
-    "no se puede decir con escala de ±12 %"
+    "no se puede decir: son medidas de la maqueta, sin comprobar en sitio"
    ]
   ],
   "foto_que_falta": "Una cinta en un peldaño de la escalera NO.",
@@ -1799,7 +1799,7 @@
    ],
    [
     "Si cumplen la lista",
-    "no se puede decir con escala de ±12 %"
+    "no se puede decir: son medidas de la maqueta, sin comprobar en sitio"
    ]
   ],
   "foto_que_falta": "Una cinta en un peldaño de la escalera NO.",
@@ -1849,7 +1849,7 @@
    ],
    [
     "Si cumplen la lista",
-    "no se puede decir con escala de ±12 %"
+    "no se puede decir: son medidas de la maqueta, sin comprobar en sitio"
    ]
   ],
   "foto_que_falta": "Una cinta en un peldaño de la escalera NO.",
@@ -1912,7 +1912,7 @@
   ],
   "titulo": "Baranda de la rampa",
   "sistema": "accesos",
-  "texto": "La baranda de la rampa se ve metálica y clara en la foto. En el modelo tiene postes cada 0,98 m, un pasamanos de 5,4 cm de diámetro y dos travesaños de 3,6 cm. La lista de la Alcaldía de 2020 pide pasamanos de 0,04 a 0,05 m; con cotas del modelo y escala de ±12 %, no se puede decir si cumple.",
+  "texto": "La baranda de la rampa se ve metálica y clara en la foto. En el modelo tiene postes cada 0,98 m, un pasamanos de 5,4 cm de diámetro y dos travesaños de 3,6 cm. La lista de la Alcaldía de 2020 pide pasamanos de 0,04 a 0,05 m; con cotas de la maqueta, sin comprobar en sitio, no se puede decir si cumple.",
   "decision": "El pasamanos redondo, que la mano cierra.",
   "proceso": {
    "del_106": "No se sabe de qué metal es ni cómo se anclan los postes.",

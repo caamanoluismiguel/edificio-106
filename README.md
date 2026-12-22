@@ -47,7 +47,7 @@ Cómo está hecho: en la mesa, WebXR (`immersive-ar` con hit-test) pone la escen
 
 ## Qué no es
 
-- **No es un levantamiento.** La escala del modelo tiene ±12 % y las ventanas de los pisos 2 y 3 son inferidas.
+- **No es un levantamiento.** La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
 - **No es una medición del clima en el sitio.** ERA5 representa una celda de unos 28 km: subestima los aguaceros cortos, adelanta en promedio unas 2 h el máximo diario de la lluvia sobre tierra (una media global de junio a agosto contra IMERG, según Watters et al., 2021) y achica la diferencia entre el día y la noche: su máxima y su mínima diarias se separan de 4 a 6 °C, y en el aeropuerto de Albrook, a 4 km, de 5 a 8 °C. Por eso la temperatura y la humedad de 2001–2025 van ajustadas a Albrook (`fuente/ajuste_albrook.py`), que tampoco es el sitio.
 - **No calcula el interior.** Ni temperatura, ni confort, ni ventilación dentro del aula (eso pide una simulación de fluidos). La página dice qué usar en cada caso: EnergyPlus o Ladybug Tools con el archivo de clima de Albrook.
 - **No es el canal en vivo.** Los barcos no son la posición real de ningún barco: siguen el eje del canal de OpenStreetMap a un ritmo cercano al promedio de la ACP. Los edificios del entorno son volúmenes con altura estimada (OpenStreetMap, Open Buildings o Street View) y el relieve lejano tiene errores de algunos metros.
@@ -68,7 +68,7 @@ Cada ficha, cifra y mecanismo lleva un sello de certeza, que dice de dónde sale
 
 - **Confirmado en foto del 106** (`foto`): se ve en una foto del edificio.
 - **Medido en el modelo** (`medido`): medido sobre el modelo 3D, no en obra.
-- **Del modelo, escala ±12 %** (`modelo`): leído en el modelo, cuya escala tiene un margen de ±12 %.
+- **Medidas de la maqueta, sin comprobar en sitio** (`modelo`): leído en el modelo, hecho con fotos.
 - **Lo informa el equipo del proyecto, sin foto** (`equipo`): lo dice el equipo de este proyecto (el del visor, no el de la obra), pero no hay foto ni medida que lo respalde. Así están el sentido en que abren las puertas y que la ventana de guillotina sube solo la hoja de abajo. Es un testimonio, no una observación documentada: si una foto lo contradice, manda la foto.
 - **Principio general del tipo** (`general`): vale para el tipo de pieza o de obra, no es un dato del 106.
 - **Calculado por el 106** (`calculo`): cifra calculada con los datos del visor.

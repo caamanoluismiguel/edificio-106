@@ -44,7 +44,7 @@ Las medidas, cuentas y cotas de las fichas salen de `docs/INVENTARIO.md` de D.I.
 Del verificador del plan (13 de octubre de 2026), que manda sobre el plan:
 
 - 113 ventanas: 79 vanos de 1,58 m (pisos 2 y 3), 25 de 1,63 m (piso 1), 7 de 1,40 m (planta baja SO) y 2 de 0,57 m (las altas de la NE, sin travesaño del medio); 111 con tres travesaños.
-- Recorrido de la hoja, de la geometría de los GLB de main y con escala ±12 %: 0,772 m en los vanos de 1,63 m, 0,655 m en los de 1,40 m y 0,747 m en los de 1,58 m, que son inferidos. En el texto público van con dos decimales (0,77, 0,66 y 0,75 m): la escala de ±12 % no da para tres.
+- Recorrido de la hoja, de la geometría de los GLB de main (medidas de la maqueta, sin comprobar en sitio): 0,772 m en los vanos de 1,63 m, 0,655 m en los de 1,40 m y 0,747 m en los de 1,58 m, que son inferidos. En el texto público van con dos decimales (0,77, 0,66 y 0,75 m): las medidas de la maqueta, sin comprobar en sitio, no dan para tres.
 - El corte del piso 2 usa las cotas redondeadas del visor (alero a 7,40 m, `CORTE` en main.js); con el sofito del modelo, 7,386 m, los ángulos serían 8,6° y 45,3°.
 - 3 puertas pardas de servicio (1,50, 1,70 y 1,80 m), la de la galería SO y la principal: 5 vanos de puerta.
 - Ninguna ficha dice «arcilla»: «Clay terracotta» y «Clay-colored» son nombres de material del modelo.

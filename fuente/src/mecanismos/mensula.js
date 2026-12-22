@@ -58,7 +58,7 @@ export function crear(k) {
     etiqueta: 'Despiece del alero',
     escala: '1:25 · ALERO DEL PISO 2',
     morfologia: 'La ménsula, en escuadra, une el borde del alero con el muro; si carga o es decorativa no se sabe. Los cabios reciben el tablero y la teja.',
-    rotulo: 'Ménsulas y cabios están en fotos del 106; sus medidas son del modelo, escala ±12 %. Cómo se unen al muro y al alero, y si la ménsula carga o es decorativa, no se sabe: las uniones van en trazo discontinuo.',
+    rotulo: 'Ménsulas y cabios están en fotos del 106; sus medidas son las de la maqueta, sin comprobar en sitio. Cómo se unen al muro y al alero, y si la ménsula carga o es decorativa, no se sabe: las uniones van en trazo discontinuo.',
     sello: 'Piezas: foto · medidas del modelo · uniones y carga: no se sabe',
     certeza: [
       { que: 'Ménsula, cabios, tabla y faja', nivel: 'foto' },

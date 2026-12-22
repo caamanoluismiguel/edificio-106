@@ -59,7 +59,7 @@ export function crear(k) {
     etiqueta: 'La gota baja',
     escala: '1:5 · CORTE DEL ALFÉIZAR, PISO 1',
     morfologia: 'El alféizar sale del muro y su borde corta la gota por debajo: el goterón es una ranura que la gota no puede cruzar, así cae lejos de la cara del muro en vez de volver por debajo y bajar por él.',
-    rotulo: 'El alféizar y su vuelo son del modelo, escala ±12 %; su forma no está confirmada en detalle. La pendiente y el goterón son el principio general del tipo, en trazo discontinuo. Las dos variantes sirven para comparar, no dicen cuál tiene el 106.',
+    rotulo: 'El alféizar y su vuelo son medidas de la maqueta, sin comprobar en sitio; su forma no está confirmada en detalle. La pendiente y el goterón son el principio general del tipo, en trazo discontinuo. Las dos variantes sirven para comparar, no dicen cuál tiene el 106.',
     sello: 'Alféizar: modelo · pendiente y goterón: principio general del tipo',
     certeza: [
       { que: 'Alféizar bajo cada ventana', nivel: 'modelo' },
