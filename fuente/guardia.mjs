@@ -86,9 +86,12 @@ function servidor(raiz) {
 /** Copia del sitio armado en la revisión (sin fuente/), en una carpeta temporal. */
 function exportar(rev) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e106-guardia-'));
-  const raiz = git('ls-tree', '--name-only', rev).split('\n').filter((x) => x && x !== 'fuente');
-  const tar = spawnSync('sh', ['-c', `git -C "${RAIZ}" archive "${rev}" ${raiz.map((x) => `'${x}'`).join(' ')} | tar -x -C "${dir}"`]);
-  if (tar.status !== 0) throw new Error('git archive: ' + tar.stderr);
+  // checkout-index y no «git archive»: archive obedece los export-ignore de .gitattributes (el zip del DOI) y dejaba fuera la ciudad.
+  // El índice es temporal: no toca el de la carpeta de trabajo.
+  const env = { ...process.env, GIT_INDEX_FILE: path.join(dir, '.indice') };
+  execFileSync('git', ['-C', RAIZ, 'read-tree', rev], { env });
+  execFileSync('git', ['-C', RAIZ, 'checkout-index', '-a', `--prefix=${dir}/`], { env, maxBuffer: 1 << 28 });
+  fs.rmSync(path.join(dir, 'fuente'), { recursive: true, force: true }); fs.rmSync(env.GIT_INDEX_FILE, { force: true });
   return dir;
 }
 const MOM = {
@@ -201,6 +204,8 @@ if (SOLO.includes('imagen')) {
     informe.imagen = { umbralNiveles: UMBRAL, maxPixeles: MAX_PX, lluvia: ll, erroresAntes: A.errores, erroresDespues: B.errores, casos: filas };
     if (A.errores.length || B.errores.length) console.log(`  errores de consola · antes: ${A.errores.length} · después: ${B.errores.length}`, B.errores.slice(0, 3));
     if (B.errores.length > A.errores.length) falla = true;
+    // una referencia con errores (p. ej. respuestas 404) no sirve para comparar: antes pasaba en silencio
+    if (A.errores.length) { console.log('✗ la copia de referencia da errores: la comparación de imágenes no vale'); falla = true; }
   } finally { await nav.close(); sA.close(); sB.close(); fs.rmSync(viejo, { recursive: true, force: true }); }
 }
 
