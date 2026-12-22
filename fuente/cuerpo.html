@@ -113,7 +113,7 @@
     border-radius: 12px; padding: 10px 14px; transition: opacity .3s, transform .3s var(--ease); text-align: center; }
   #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
   /* aviso de calidad (main.js, avisoCalidad): abajo, sobre la hoja o el dock, sin bloquear la escena (solo sus botones reciben toques).
-     Va por debajo de toda tarjeta o panel (z-index 7 o más: guía, recorrido, bienvenida, entrada, paneles): nunca tapa un botón
+     Va por debajo de toda tarjeta o panel (z-index 7 o más: guía, recorrido, oferta del recorrido, paneles): nunca tapa un botón
      ajeno, y avisoCalidad espera a que se cierre la tarjeta que ocupa su lugar (paquete 1, 20 oct 2026) */
   #aviso-calidad { position: fixed; z-index: 6; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dock-h, 0px) + 28px); transform: translate(-50%, 8px); opacity: 0;
     max-width: min(520px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px;
@@ -130,12 +130,14 @@
   html.panel-lateral #aviso-calidad { left: calc(var(--panel-w) + (100vw - var(--panel-w)) / 2); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: min(520px, calc(100vw - var(--panel-w) - 32px)); }
 
   /* lo que no llegó por la red (main.js, FALTAS): se queda hasta que llega o se cierra, con su botón de reintentar */
-  #falta { position: fixed; z-index: 9; top: calc(env(safe-area-inset-top, 0px) + 66px); left: 0; right: 0; margin: 0 auto; width: max-content; max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
-    display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; background: var(--solido); border: 1px solid var(--linea-2); border-radius: 12px; font: 600 14px/1.4 var(--texto); color: var(--cal); }
-  #falta[hidden], html.en-intro #falta { display: none; }
-  #falta p { margin: 0; flex: 1 1 auto; min-width: 0; } #falta .boton { min-height: 44px; }
-  html.panel-lateral #falta { left: var(--panel-w); max-width: min(560px, calc(100vw - var(--panel-w) - 320px)); }
-  @media (max-width: 760px) { #falta { left: 8px; right: 8px; width: auto; max-width: none; top: calc(env(safe-area-inset-top, 0px) + 58px + var(--lect-h)); } }
+  #avisos-arriba { position: fixed; z-index: 9; top: calc(env(safe-area-inset-top, 0px) + 66px); left: 0; right: 0; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+  .aviso-barra { pointer-events: auto; max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px;
+    background: var(--solido); border: 1px solid var(--linea-2); border-radius: 12px; font: 600 14px/1.4 var(--texto); color: var(--cal); }
+  .aviso-barra[hidden], html.en-intro #avisos-arriba, html.lectura-di #aviso-hora { display: none; }
+  .aviso-barra p { margin: 0; flex: 1 1 auto; min-width: 0; text-wrap: pretty; } .aviso-barra .boton { min-height: 44px; flex: none; }
+  html.panel-lateral #avisos-arriba { left: var(--panel-w); } html.panel-lateral .aviso-barra { max-width: min(560px, calc(100vw - var(--panel-w) - 320px)); }
+  html:not(.panel-lateral) #avisos-arriba { justify-items: start; padding-left: var(--gutter); } html:not(.panel-lateral) .aviso-barra { max-width: calc(100vw - 2 * var(--gutter) - 19.5rem - 12px); }   /* intermedio: a la izquierda del conmutador */
+  @media (max-width: 760px) { html:not(.panel-lateral) #avisos-arriba { padding: 0 8px; justify-items: stretch; top: calc(env(safe-area-inset-top, 0px) + 58px + var(--lect-h)); } html:not(.panel-lateral) .aviso-barra { max-width: none; } }
 
   /* ---------- barra superior ---------- */
   .barra { position: fixed; top: 0; left: 0; right: 0; z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1081,7 +1083,7 @@
     html.panel-lateral :is(#recorrido, #oferta-recorrido, #voladizo, #sirve, #confort, #ir-a, #capas, #panel-fachada, #qr, #tarjeta-edificio) {
       left: calc(var(--panel-w) + var(--gutter)); max-width: calc(100vw - var(--panel-w) - 2 * var(--gutter)); }
   }
-  /* primera visita: una tarjeta por paso, junto al control real, que se marca con un borde crema */
+  /* «Cómo se usa»: una tarjeta por paso, junto al control real, que se marca con un borde crema */
   #guia { position: fixed; z-index: 12; left: var(--gutter); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dock-h) + 24px); width: min(22rem, calc(100vw - 2 * var(--gutter)));
     box-sizing: border-box; display: grid; gap: 8px; padding: 14px 16px; background: var(--solido); border: 1px solid var(--linea-2); border-radius: 18px;
     box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: sube .3s var(--ease); }
@@ -1216,20 +1218,6 @@
     html.hoja-0 #dock #leyenda .di-seg:has(#di-corte-pos:not([hidden])) { display: grid; }
     html.hoja-0 #dock #leyenda #di-corte { display: none; }
   }
-  /* la entrada doble: al terminar la intro, una vez por navegador (clave e106-lecturas); el mismo componente que la guía */
-  #entrada { position: fixed; z-index: 12; left: 0; right: 0; margin: 0 auto; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dock-h) + 24px); width: min(30rem, calc(100vw - 2 * var(--gutter)));
-    box-sizing: border-box; display: grid; gap: 10px; padding: 16px 18px; background: var(--solido); border: 1px solid var(--linea-2); border-radius: 18px;
-    box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: sube .3s var(--ease); }
-  #entrada[hidden] { display: none; } #entrada:focus { outline: none; }
-  #entrada h2 { margin: 0; font: 700 22px/1.2 var(--display); } #entrada p { margin: 0; }
-  #entrada-nota { font-size: 13px; line-height: 1.4; color: var(--cal-2); }
-  .entrada-op { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .entrada-op button { display: grid; align-content: center; justify-items: start; gap: 4px; min-height: 72px; box-sizing: border-box; padding: 12px 14px; text-align: left; cursor: pointer;
-    font: 600 16px/1.25 var(--texto); color: var(--cal); background: rgba(239,233,222,.04); border: 1px solid var(--linea-2); border-radius: 12px; transition: border-color .2s, background .2s; }
-  .entrada-op button:hover, .entrada-op button:focus-visible { border-color: var(--cal); background: rgba(239,233,222,.08); }
-  .entrada-op .apoyo { font: 400 13px/1.3 var(--texto); color: var(--cal-2); }
-  html.panel-lateral #entrada { left: var(--panel-w); bottom: auto; top: 50%; margin-top: -110px; width: min(30rem, calc(100vw - var(--panel-w) - 2 * var(--gutter))); }
-  @media (max-width: 760px) { #entrada { left: 8px; right: 8px; width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dock-h) + 14px); } .entrada-op { grid-template-columns: 1fr; } .entrada-op button { min-height: 64px; } }
   /* el recorrido «Construir el 106»: la misma tarjeta, con reproducir y pausa y los puntos para saltar de etapa */
   #rec-play { width: 44px; height: 44px; justify-content: center; padding: 0; background: var(--sol); color: #1d1405; border-color: var(--sol); }
   #rec-play[hidden] { display: none; }
@@ -1252,7 +1240,10 @@
 
 <a id="saltar-a" class="saltar-a" href="#principal">Saltar a los controles</a>
 <div id="lienzo" tabindex="0" role="region" aria-label="Escena 3D. Con el teclado: flechas o W, A, S y D para recorrer la ciudad, Q y E para girar, más y menos para acercarte o alejarte, Inicio para volver al 106."></div>
-<div id="falta" role="status" hidden><p id="falta-texto"></p><button type="button" class="boton" id="falta-si">Reintentar</button><button type="button" class="boton" id="falta-no">Cerrar</button></div>
+<div id="avisos-arriba">
+<div id="aviso-hora" class="aviso-barra" role="status" hidden><p id="aviso-hora-t"></p><button type="button" class="boton" id="aviso-hora-si">Ver ahora</button><button type="button" class="boton" id="aviso-hora-no">Cerrar</button></div>
+<div id="falta" class="aviso-barra" role="status" hidden><p id="falta-texto"></p><button type="button" class="boton" id="falta-si">Reintentar</button><button type="button" class="boton" id="falta-no">Cerrar</button></div>
+</div>
 <div id="aviso-calidad" role="status" aria-live="polite"><p id="aq-texto"></p><span id="aq-sep" aria-hidden="true">·</span><div class="aq-botones"><button type="button" class="boton" id="aq-max">Volver a máxima</button><button type="button" class="boton" id="aq-si" hidden>Simplificar</button><button type="button" class="boton" id="aq-no" hidden>Dejar así</button></div></div>
 
 <header class="barra">
@@ -1262,7 +1253,7 @@
     <span><b>Edificio 106</b><small>Isthmus · Ciudad del Saber</small></span><i class="flecha" aria-hidden="true">▾</i>
   </button>
   <div id="menu-lista" hidden>
-    <button class="boton" id="abrir-guia" type="button">Cómo se usa (3 pasos)</button>
+    <button class="boton" id="abrir-guia" type="button">Cómo se usa (4 pasos)</button>
     <button class="boton" id="abrir-recorrido" type="button">Recorrido guiado · 5 min</button>
     <button class="boton" id="abrir-construir" type="button">Construir el 106 · 5 min</button>
     <button class="boton" id="abrir-sirve" type="button" aria-expanded="false" aria-controls="sirve">Para qué sirve</button>
@@ -1325,25 +1316,14 @@
 </aside>
 
 <div id="guia" hidden role="dialog" aria-labelledby="guia-t" aria-describedby="guia-txt">
-  <p class="eyebrow" id="guia-n">1 de 3</p>
+  <p class="eyebrow" id="guia-n">1 de 4</p>
   <h2 id="guia-t"></h2>
   <p id="guia-txt" aria-live="polite"></p>
   <div><button type="button" id="guia-saltar" class="boton">Saltar</button><button type="button" id="guia-sig" class="boton primario">Siguiente</button></div>
 </div>
 
-<div id="entrada" hidden role="dialog" tabindex="-1" aria-labelledby="entrada-t" aria-describedby="entrada-nota">
-  <p class="eyebrow">Dos lecturas del 106</p>
-  <h2 id="entrada-t">¿Qué quieres ver?</h2>
-  <div class="entrada-op">
-    <button type="button" data-entrada="clima">Cómo le afecta el clima<small class="apoyo">Sol, lluvia y viento, 25 años de datos</small></button>
-    <button type="button" data-entrada="di">Cómo está hecho<small class="apoyo">Piezas, uniones y mecanismos en línea</small></button>
-  </div>
-  <p id="entrada-nota">Puedes cambiar cuando quieras con el selector de las dos lecturas.</p>
-</div>
-
 <div id="oferta-recorrido" hidden role="region" aria-label="Bienvenida">
-  <p id="oferta-txt"><b>¿Primera vez aquí?</b> Esta maqueta muestra cómo inciden el sol, la lluvia y el viento sobre el Edificio 106. En 5 minutos, el recorrido guiado te enseña a usarla.</p>
-  <p id="oferta-txt-di" hidden><b>¿Primera vez en Diseño industrial?</b> «Construir el 106» recorre en 10 etapas el orden lógico de una obra de este tipo, de la base a las instalaciones.</p>
+  <p id="oferta-txt">Esta maqueta muestra cómo inciden el sol, la lluvia y el viento sobre el Edificio 106. En 5 minutos, el recorrido guiado te enseña a usarla.</p>
   <div><button type="button" id="oferta-si" class="boton primario">Empezar el recorrido</button><button type="button" id="oferta-sirve" class="boton">¿Para qué sirve?</button><button type="button" id="oferta-no" class="boton">Ahora no</button></div>
 </div>
 

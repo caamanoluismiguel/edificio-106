@@ -1,7 +1,7 @@
 // Las dos lecturas a la vista (fase 3 de la integración de D.I.Visor): el conmutador «Arquitectura y clima | Diseño industrial»,
 // la entrada doble, la ficha de la pieza, el recorrido «Construir el 106» y la URL de la lectura. No trae piezas de interfaz
-// propias: usa las del 106 (el HUD, el dock, la tarjeta de la lente #leyenda, la tarjeta del recorrido #recorrido y la oferta
-// #oferta-recorrido), así el lenguaje es el mismo. El dibujo es el de dibujo.js (escena.ponerLecturaDI). Todo el contenido sale de
+// propias: usa las del 106 (el HUD, el dock, la tarjeta de la lente #leyenda y la tarjeta del recorrido
+// #recorrido), así el lenguaje es el mismo. El dibujo es el de dibujo.js (escena.ponerLecturaDI). Todo el contenido sale de
 // datos/di/ (fichas.json y etapas.json, carril F); aquí solo hay rótulos de interfaz.
 import { conVersion, pedirJSON } from './datos.js';
 import { CERTEZA } from './mecanismos/comun.js';
@@ -10,8 +10,6 @@ import { crearAnfitrion } from './mecanismos/anfitrion.js';
 import { posicionSol, FACHADAS } from './sol.js';
 import { perfil } from './horas-sol.js';
 
-export const CLAVE_ENTRADA = 'e106-lecturas';   // la entrada doble ya se respondió en este navegador (no es e106-visto: DUDAS.md, punto 5)
-export const CLAVE_DI = 'e106-di-visto';        // ya se ofreció «Construir el 106» en este navegador
 const SEG_ETAPA = 30;                            // s por etapa con «Reproducir»: 10 etapas, 5 minutos
 const PARAMS = ['lectura', 'pieza', 'corte', 'contexto', 'etapa', 'meca', 'mopc'];
 const EJE = { planta: 'y', longitudinal: 'z', transversal: 'x' };
@@ -49,8 +47,6 @@ export const MECANISMOS_ETAPA = {
 const SOL_FACHADAS = ['se', 'no', 'ne', 'so'];
 
 const certezaTxt = (k) => CERTEZA[k] ?? (k ? k[0].toUpperCase() + k.slice(1) : '');
-const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const guardar = (k) => { try { localStorage.setItem(k, '1'); } catch (e) { /* sin almacenamiento: vuelve a salir */ } };
 
 /** ctx: lo que la lectura necesita de main.js (nada más). */
 export function crearLecturaDI(ctx) {
@@ -64,7 +60,7 @@ export function crearLecturaDI(ctx) {
     meca: null, mecaURL: MECANISMOS[meca0] ? { clave: meca0, m: leerNum(mecaM0), opc: leerOpciones() } : null, famJSON: null,
     contexto: q0.get('contexto') === 'solido' ? 'solido' : 'fantasma',
     etapa: null, etapaURL: Math.max(0, parseInt(q0.get('etapa'), 10) || 0), reproduce: false, tEtapa: 0,
-    fichas: null, etapas: null, familias: null, enEntrada: false, verLeyClima: false,
+    fichas: null, etapas: null, familias: null, verLeyClima: false,
   };
   const enLink = D.activa || /[?&]lectura=/.test(location.search);
 
@@ -96,7 +92,7 @@ export function crearLecturaDI(ctx) {
   }
 
   // ---- el conmutador: cambia de lectura con un fundido de 400 ms del lienzo (corte seco con movimiento reducido)
-  function poner(on, { cruce = true, ofrecer = true } = {}) {
+  function poner(on, { cruce = true } = {}) {
     on = !!on;
     if (on === D.activa && html.classList.contains('lectura-di') === on) return;
     const aplicar = () => {
@@ -115,10 +111,9 @@ export function crearLecturaDI(ctx) {
         S.verLeyenda = D.verLeyClima;
         ctx.alSalir();
       }
-      pintarConmutador(); pintarOferta();
+      pintarConmutador();
       const ley = $('#leyenda'); ley.classList.remove('texto'); delete ley.dataset.lente; delete ley.dataset.escala;
       escribirURL(); ctx.refrescar();
-      if (on && ofrecer) ofrecerRecorrido();
     };
     ctx.cerrarOferta();
     const lienzo = $('#lienzo');
@@ -171,7 +166,7 @@ export function crearLecturaDI(ctx) {
   function parrafo(id, txt) { $(id + '-p').hidden = !txt; $(id).textContent = txt ?? ''; }
   function leyenda() {
     const el = $('#leyenda');
-    el.hidden = !S.verLeyenda || (D.etapa != null && !D.meca) || D.enEntrada;
+    el.hidden = !S.verLeyenda || (D.etapa != null && !D.meca);
     $('#lente-info').setAttribute('aria-expanded', String(!el.hidden));
     if (el.hidden) return;
     const lista = D.lente === 'mecanismos' && !D.meca, M = D.meca;
@@ -390,7 +385,7 @@ export function crearLecturaDI(ctx) {
   async function recorrido(i) {
     if (!D.etapas) await cargar();
     const E = D.etapas; if (!E) return;
-    if (!D.activa) poner(true, { ofrecer: false, cruce: false });
+    if (!D.activa) poner(true, { cruce: false });
     if (i == null || i < 0 || i >= E.length) { pararRecorrido(); return; }
     const empieza = D.etapa == null;
     if (empieza) {
@@ -447,41 +442,9 @@ export function crearLecturaDI(ctx) {
     }, 250);
   }
 
-  // ---- la oferta de «Construir el 106»: la primera vez que se entra a Diseño industrial en este navegador
-  function pintarOferta() {
-    $('#oferta-txt').hidden = D.activa; $('#oferta-txt-di').hidden = !D.activa; $('#oferta-sirve').hidden = D.activa;
-  }
-  function ofrecerRecorrido() {
-    if (leer(CLAVE_DI) || D.pieza || D.etapa != null || D.etapaURL) return;
-    if (/[?&]prueba/.test(location.search) && !/[?&]guia/.test(location.search)) return;
-    guardar(CLAVE_DI); pintarOferta(); $('#oferta-recorrido').hidden = false;
-  }
-
-  // ---- la entrada doble: al terminar la intro, una vez por navegador; un enlace directo nunca pregunta
-  function debePreguntar() {
-    if (enLink || leer(CLAVE_ENTRADA)) return false;
-    return !/[?&]prueba/.test(location.search) || /[?&]entrada/.test(location.search);
-  }
-  function preguntar(alElegir) {
-    D.enEntrada = true; ctx.refrescar();
-    const el = $('#entrada'); el.hidden = false;
-    const fin = (k) => {
-      if (!D.enEntrada) return;
-      D.enEntrada = false; el.hidden = true; guardar(CLAVE_ENTRADA);
-      removeEventListener('keydown', esc, true);
-      if (k === 'di') poner(true); else ctx.refrescar();
-      alElegir?.(k);
-    };
-    const esc = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); fin('clima'); } };
-    addEventListener('keydown', esc, true);
-    el.querySelectorAll('[data-entrada]').forEach((b) => { b.onclick = () => fin(b.dataset.entrada); });
-    el.focus();                                        // la tarjeta, no un botón: ninguno de los dos queda marcado como «el elegido»
-  }
-
   // ---- eventos
   document.querySelectorAll('#lecturas [data-lectura]').forEach((b) => b.addEventListener('click', () => {
-    if (D.enEntrada) $('#entrada').querySelector(`[data-entrada="${b.dataset.lectura}"]`).click();
-    else poner(b.dataset.lectura === 'di');
+    poner(b.dataset.lectura === 'di');
   }));
   document.querySelectorAll('.lentes [data-lente-di]').forEach((b) => b.addEventListener('click', () => {
     ctx.cerrarOferta();
@@ -541,11 +504,6 @@ export function crearLecturaDI(ctx) {
     else if (b.dataset.meca) abrirMeca(b.dataset.meca, { desdeEtapa: true });
     else if (b.dataset.etapa != null) { recorrido(+b.dataset.etapa); }
   }, true);
-  $('#oferta-recorrido').addEventListener('click', (e) => {
-    if (!D.activa) return;
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'oferta-si') { e.stopPropagation(); ctx.cerrarOferta(); recorrido(0); }
-  }, true);
   // el menú de la marca: lo que es de la luz vuelve a Arquitectura y clima; «Construir el 106» va a Diseño industrial
   $('#menu-lista').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -566,21 +524,21 @@ export function crearLecturaDI(ctx) {
   }));
 
   // al cargar con ?lectura=di: la lectura ya está puesta (el dibujo lo creó escena.js); se pintan sus controles
-  if (D.activa) { html.classList.add('lectura-di'); D.verLeyClima = !!S.verLeyenda; S.verLeyenda = !ctx.telefono() || !!D.corte; conectar(); cargar(); pintarOferta(); }
+  if (D.activa) { html.classList.add('lectura-di'); D.verLeyClima = !!S.verLeyenda; S.verLeyenda = !ctx.telefono() || !!D.corte; conectar(); cargar(); }
   pintarConmutador();
 
   return {
-    D, poner, leyenda, narrador, recorrido, params, escribirURL, debePreguntar, preguntar, conectar, enLink,
-    /** al terminar la intro de un enlace con lectura=di: la etapa del enlace o la oferta */
+    D, poner, leyenda, narrador, recorrido, params, escribirURL, conectar, enLink,
+    /** al terminar la intro de un enlace con lectura=di: la etapa o el mecanismo del enlace */
     alTerminarIntro() {
       if (!D.activa) return; conectar();
-      if (D.etapaURL) recorrido(D.etapaURL - 1); else if (!D.mecaURL) ofrecerRecorrido();
+      if (D.etapaURL) recorrido(D.etapaURL - 1);
       if (D.etapaURL === 0 && !D.mecaURL && !/[#&]cam=/.test(location.hash) && bajoElCorte()) ctx.volarA('aerea');
       const u = D.mecaURL; D.mecaURL = null;                 // un enlace con meca abre el detalle al terminar la intro (B7)
       if (u) cargar().then(() => abrirMeca(u.clave, { m: u.m, opc: u.opc, desdeEtapa: D.etapa != null }));
     },
     abrirMeca, cerrarMeca, moverCorte,
-    estado: () => ({ activa: D.activa, lente: lenteActiva(), pieza: D.pieza, corte: D.corte, cortes: { ...D.cortes }, contexto: D.contexto, etapa: D.etapa, reproduce: D.reproduce, enEntrada: D.enEntrada, fichas: !!D.fichas, etapas: D.etapas?.length ?? 0,
+    estado: () => ({ activa: D.activa, lente: lenteActiva(), pieza: D.pieza, corte: D.corte, cortes: { ...D.cortes }, contexto: D.contexto, etapa: D.etapa, reproduce: D.reproduce, fichas: !!D.fichas, etapas: D.etapas?.length ?? 0,
       meca: D.meca ? { clave: D.meca.clave, m: D.meca.m, opc: { ...D.meca.opc }, sol: D.meca.sol, cifras: D.meca.d.cifras?.() ?? [], sello: D.meca.d.sello, etiqueta: D.meca.d.etiqueta } : null }),
   };
 }

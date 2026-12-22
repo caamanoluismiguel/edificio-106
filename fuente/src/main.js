@@ -190,7 +190,7 @@ if (globalThis.GPUTexture) {
   };
 }
 
-let visto = false; try { visto = localStorage.getItem('e106-visto') === '1'; } catch (e) { /* sin almacenamiento */ }
+
 // «Saltar» pulsado antes de que empiece la intro: se recuerda y la intro arranca ya en su final
 let saltoPendiente = false, alSaltar = () => {};
 const pSalto = new Promise((ok) => { alSaltar = ok; });
@@ -206,7 +206,7 @@ async function arrancar() {
   const pIntro = puntosIntro(BASE).catch((e) => { console.warn(e); return null; });
   $('#saltar').addEventListener('click', () => {
     if (!intro) { saltoPendiente = true; alSaltar(); return; }
-    if (intro.velocidad > 1) intro.t = intro.L; else intro.velocidad = 4;
+    intro.t = intro.L;
   });
   const MIDE = /^#medir/.test(location.hash);
   let pideGL = /[?&]webgl/.test(location.search) || location.hash === '#medir-gl' || location.hash === '#webgl';
@@ -370,28 +370,47 @@ function estadoCarga(t) { const el = $('#carga-estado'); if (el) el.textContent 
 
 // ---------------- Intro automática ----------------
 function empezarIntro(n) {
-  const h = location.hash.replace('#', '');
-  const corta = visto || !!FACHADAS[h] || /^(m-|encuadre=)/.test(h) || reduce;
-  intro = { t: 0, L: /[?&]rapido/.test(location.search) || /^#medir/.test(location.hash) ? 4 : corta ? 4.5 : 14, velocidad: 1, rotulo: -1 };
+  // la misma entrada corta para todos; si el modelo tarda más, espera (pasoIntro)
+  intro = { t: 0, L: /[?&]rapido/.test(location.search) || /^#medir/.test(location.hash) ? 4 : 4.5, rotulo: -1 };
   document.documentElement.classList.add('en-intro');
-  try { localStorage.setItem('e106-visto', '1'); } catch (e) { /* nada */ }
-  // recorrido del sol al final del armado: desde antes del amanecer hasta la hora real de hoy
-  const a = ahoraPanama(), { sale, pone } = saleYPone(a.y, a.m, a.d);
-  intro.m1 = a.min;
-  intro.m0 = a.min < sale - 45 ? Math.max(0, a.min - 60) : a.min > pone + 60 ? pone - 60 : sale - 45;   // de 00:00 a 00:59 no hay hora anterior en el mismo día
-  intro.cam0 = escena.camera.position.clone();
+  // recorrido del sol al final del armado: desde antes del amanecer hasta la hora en que abre
+  const a = ahoraPanama(), abre = horaDeApertura(a), { sale, pone } = saleYPone(a.y, a.m, a.d);
+  intro.dia = abre !== null; intro.m1 = abre ?? a.min;
+  const m1 = intro.m1;
+  intro.m0 = reduce ? m1 : m1 < sale - 45 ? Math.max(0, m1 - 60) : m1 > pone + 60 ? pone - 60 : sale - 45;   // de 00:00 a 00:59 no hay hora anterior en el mismo día
+  intro.cam0 = reduce ? new THREE.Vector3(...ESQUINA.pos) : escena.camera.position.clone();
   // sin puntos no hay nada que juntar: se salta esa parte y el sólido empieza a revelarse casi enseguida
   if (saltoPendiente) intro.t = intro.L; else if (!n) intro.t = 0.26 * intro.L;
 }
+
+/** De noche en Panamá el visor abre a las 9:00 de ese día, con luz; de día, a la hora real (null). Un enlace con hora, fachada,
+ *  encuadre, edificio o lectura manda siempre: se abre lo que pide. */
+const HORA_DE_DIA = 9 * 60;
+function horaDeApertura(a) {
+  if (location.hash || EDIFICIO_Q || LEC.enLink) return null;
+  return posicionSol({ y: a.y, m: a.m, d: a.d, h: 0, min: a.min }).alt <= -6 ? HORA_DE_DIA : null;   // el mismo corte de «de noche» del narrador
+}
+function abrirDeDia() {
+  const a = ahoraPanama();
+  explorar(); S.fecha = { y: a.y, m: a.m, d: a.d }; S.min = HORA_DE_DIA; S.salto = true; lastLect = '';
+  S.apertura = true;                                   // mientras nadie mueva la hora: sin #m-… en la dirección y con el aviso
+  $('#aviso-hora-t').textContent = 'En Panamá es de noche. Ves el edificio hoy a las 9:00.';
+  $('#aviso-hora').hidden = false;
+}
+function cerrarAvisoHora() { const el = $('#aviso-hora'); if (el) el.hidden = true; }
 
 function pasoIntro(dt) {
   const it = intro; if (!it) return;
   // tiempos (u = fracción de la intro): los puntos se juntan · el sólido se revela grupo a grupo · luz · sol hasta ahora
   const B = (u) => 0.7 + 7.7 * eio(clamp01((u - 0.36) / 0.40));
-  let t = it.t + dt * it.velocidad, u = t / it.L;
+  // con movimiento reducido no hay armado: el título espera quieto y el edificio aparece entero
+  const saltada = it.t >= it.L;
+  let t = reduce ? (escena.cargado || saltada ? it.L : 0.1 * it.L) : it.t + dt, u = t / it.L;
   // el armado espera al grupo que toca revelar si aún no ha llegado (los puntos lo siguen mostrando)
   const g = Math.floor(B(u) - 0.7);
   if (g >= 0 && g < GRUPOS.length && !escena.listos?.has(GRUPOS[g]) && (escena.calidad.grupos ?? GRUPOS).includes(GRUPOS[g])) { t = it.t; u = t / it.L; }
+  // y no termina antes de que el modelo esté listo (salvo que la salten)
+  if (u >= 0.9 && !escena.cargado && !saltada) { t = Math.min(it.L * 0.9, Math.max(it.t, t - dt)); u = t / it.L; }
   it.t = t;
   const b = B(u);
   U.junta.value = eio(clamp01((u - 0.02) / 0.36));
@@ -407,7 +426,7 @@ function pasoIntro(dt) {
   // sol: hora azul mientras se arma; luego el día corre hasta la hora real de hoy
   const a = ahoraPanama(); S.fecha = { y: a.y, m: a.m, d: a.d };
   const ks = eio(clamp01((u - 0.74) / 0.2));
-  S.min = u < 0.74 ? it.m0 : it.m0 + (a.min - it.m0) * ks;
+  S.min = u < 0.74 ? it.m0 : it.m0 + ((it.dia ? it.m1 : a.min) - it.m0) * ks;
   // cámara: un solo movimiento que llega a la esquina del jardín
   const kc = eio(clamp01(u / 0.96));
   escena.camera.position.lerpVectors(it.cam0, new THREE.Vector3(...ESQUINA.pos), kc);
@@ -420,7 +439,7 @@ function pasoIntro(dt) {
 }
 
 function terminarIntro() {
-  intro = null;
+  const deDia = intro?.dia; intro = null;
   alTerminarIntro();
   U.build.value = 8.4; U.mat.value = 1; U.puntos.value = 0; U.junta.value = 1;
   escena.camera.filmOffset = 0; escena.camera.updateProjectionMatrix();
@@ -428,13 +447,9 @@ function terminarIntro() {
   document.documentElement.classList.remove('en-intro', 'intro-titulo');
   document.documentElement.classList.add('listo');
   controls.enabled = true;
-  irAAhora(false);
-  // primera visita: tres pasos sobre los controles reales y después la oferta del recorrido (con ?prueba solo si se pide ?guia)
-  const primeraGuia = () => (/[?&]prueba/.test(location.search) && !/[?&]guia/.test(location.search) ? mostrarOferta() : guia(0, true));
-  // fase 3: la entrada doble, una vez por navegador (también a quien ya tiene e106-visto, al final de la intro corta); un enlace
-  // (momento, fachada, ficha de un edificio o lectura) nunca pregunta. Con Arquitectura y clima sigue lo de siempre
-  if (!location.hash && !EDIFICIO_Q && LEC.debePreguntar()) setTimeout(() => LEC.preguntar((k) => { if (k === 'clima' && !visto) primeraGuia(); }), 900);
-  else if (!visto && !location.hash && !EDIFICIO_Q && !LEC.enLink) setTimeout(primeraGuia, 900);
+  if (deDia) abrirDeDia(); else irAAhora(false);
+  // ninguna ventana se abre sola: la guía, el recorrido, las dos lecturas y «Para qué sirve» están en el menú «Edificio 106»
+  if (/[?&]guia/.test(location.search)) guia(0);
   LEC.alTerminarIntro();
   // arrancó ajustada a lo que este equipo aguanta (H1): se avisa en cada visita, con «Volver a máxima»
   if (escena.capacidad) setTimeout(() => avisoCalidad('capacidad'), 1500);
@@ -446,27 +461,27 @@ function terminarIntro() {
     .then(() => abrirEdificio(EDIFICIO_Q, !/[&]cam=/.test(location.hash))).catch((e) => anotar('aviso', 'ficha: ' + e));
 }
 
-// ---------------- Bienvenida («¿Primera vez aquí?») ----------------
-// Sale una vez, al terminar la intro de quien llega por primera vez. Se va con la primera interacción real (una forma de ver,
-// una vista, arrastrar la escena, la regla, Escape). No se va sola: quien llega tarde a mirar la pantalla también la ve.
+// ---------------- Oferta del recorrido guiado ----------------
+// Sale al terminar «Cómo se usa». Se va con la primera interacción real (una forma de ver, una vista, arrastrar la escena, la
+// regla, Escape).
 function mostrarOferta() {
   if (S.paso != null || !$('#sirve').hidden || !$('#ir-a').hidden || !$('#confort').hidden || S.interactuo) return;
   $('#oferta-recorrido').hidden = false;
 }
-// ---------------- Primera visita: tres pasos sobre el control real ----------------
-const GUIA = { paso: null, alFinal: false, volver: null };
+// ---------------- «Cómo se usa»: cuatro pasos sobre el control real, desde el menú ----------------
+const GUIA = { paso: null, volver: null };
 const PASOS_GUIA = [
+  { t: 'Dos lecturas del 106', txt: '«Arquitectura y clima» muestra cómo le afectan el sol, la lluvia y el viento, con 25 años de datos. «Diseño industrial», cómo está hecho: piezas, uniones y mecanismos en línea. Cambia cuando quieras.', foco: () => $('#lecturas') },
   { t: 'Mueve la hora', txt: 'Arrastra sobre la regla del día: el sol va a la posición calculada para esa hora y la luz depende del clima de ese momento.', foco: () => $('#regla-dia') },
   { t: 'Elige qué quieres ver', txt: 'Cada modo muestra otra cosa: el sol, la lluvia o el viento en las fachadas, la sombra hora por hora o las partes del edificio.',
     foco: () => (ANCHO_HOJA.matches ? $('#modo-activo') : $('.lentes')) },
   { t: 'Gira el edificio', txt: 'Arrastra la escena para girarlo. Con dos dedos o con la rueda del ratón te acercas.', foco: () => null },
 ];
-/** Muestra el paso i de la guía (null la cierra). Al cerrarla en la primera visita, ofrece el recorrido guiado. */
-function guia(i, primera = false) {
-  if (primera) GUIA.alFinal = true;
+/** Muestra el paso i de la guía (null la cierra). Al llegar al final, ofrece el recorrido guiado. */
+function guia(i) {
   document.querySelectorAll('.guia-foco').forEach((el) => el.classList.remove('guia-foco'));
   if (i == null || i >= PASOS_GUIA.length) {
-    const ofrecer = GUIA.alFinal, estaba = GUIA.paso != null; GUIA.paso = null; GUIA.alFinal = false; $('#guia').hidden = true;
+    const ofrecer = i != null, estaba = GUIA.paso != null; GUIA.paso = null; $('#guia').hidden = true;
     if (ofrecer) { S.interactuo = false; mostrarOferta(); }
     // el foco vuelve a la oferta del recorrido o a donde estaba (si quedó oculto, por ejemplo dentro del menú, a la marca)
     if (estaba) (!$('#oferta-recorrido').hidden ? $('#oferta-si') : GUIA.volver?.isConnected && GUIA.volver.offsetParent ? GUIA.volver : $('#abrir-menu')).focus();
@@ -474,10 +489,10 @@ function guia(i, primera = false) {
   }
   if (GUIA.paso == null) GUIA.volver = document.activeElement;
   if (i === 0 && S.hoja !== undefined && S.hoja !== 0) ponerHoja(0);
-  if (i === 0 && S.pestana !== 'dia') ponerPestana('dia');            // el paso 1 señala la regla del día
+  if (i === 0 && S.pestana !== 'dia') ponerPestana('dia');            // el paso 2 señala la regla del día
   GUIA.paso = i; const P = PASOS_GUIA[i];
-  // de noche, el paso 1 sugiere el atajo del narrador para verlo con luz (sin dejar de mostrar el momento real)
-  const noche = i === 0 && $('#rotulo-noche').getClientRects().length > 0 ? ` A esta hora es de noche: toca «${$('#noche-dia').textContent}» para verlo con luz.` : '';   // solo si el chip se ve
+  // de noche, el paso de la hora sugiere el atajo del narrador para verlo con luz (sin dejar de mostrar el momento real)
+  const noche = i === 1 && $('#rotulo-noche').getClientRects().length > 0 ? ` A esta hora es de noche: toca «${$('#noche-dia').textContent}» para verlo con luz.` : '';   // solo si el chip se ve
   $('#guia-n').textContent = `${i + 1} de ${PASOS_GUIA.length}`; $('#guia-t').textContent = P.t; $('#guia-txt').textContent = P.txt + noche;
   $('#guia-sig').textContent = i === PASOS_GUIA.length - 1 ? 'Listo' : 'Siguiente';
   P.foco()?.classList.add('guia-foco');
@@ -509,12 +524,12 @@ function restaurarPanel(panel) {
 
 let syncHashTimer = null;
 function programarSyncHash() {
-  if (intro || S.viaje || S.reproduce || S.modo === 'ahora') return;
+  if (intro || S.viaje || S.reproduce || S.modo === 'ahora' || S.apertura) return;
   if (/^#(?:fachada-|encuadre=|depurar|webgl|webgpu|ultra)/.test(location.hash)) return;
 
   clearTimeout(syncHashTimer);
   syncHashTimer = setTimeout(() => {
-    if (intro || S.viaje || S.reproduce || S.modo === 'ahora') return;
+    if (intro || S.viaje || S.reproduce || S.modo === 'ahora' || S.apertura) return;
     if (/^#(?:fachada-|encuadre=|depurar|webgl|webgpu|ultra)/.test(location.hash)) return;
 
     const u = enlaceMomento();
@@ -1506,7 +1521,7 @@ const AVISO_CALIDAD = {
 };
 // Las tarjetas y paneles con botones que pueden caer donde va el aviso. Mientras una de ellas lo pisa, el aviso espera (paquete 1,
 // 20 oct 2026: en el teléfono tapaba «Siguiente» de la guía y, en el computador, el del recorrido).
-const AQ_OCUPAN = '#guia, #recorrido, #oferta-recorrido, #entrada, #tarjeta-edificio, #sirve, #confort, #ir-a, #capas, #voladizo, #qr';
+const AQ_OCUPAN = '#guia, #recorrido, #oferta-recorrido, #tarjeta-edificio, #sirve, #confort, #ir-a, #capas, #voladizo, #qr';
 const AQ_PESO = { nitidez: 0, simplificar: 1, capacidad: 2, reintento: 2 };
 /** ¿Alguna tarjeta visible ocupa el lugar del aviso? (con el texto y los botones de `tipo`, aunque el aviso aún no se vea) */
 function avisoPisado(el) {
@@ -2081,8 +2096,9 @@ function reproducir() {
 function parar() { S.reproduce = false; $('#reproducir').setAttribute('aria-pressed', 'false'); $('#reproducir').setAttribute('aria-label', 'Reproducir'); }
 
 // ---------------- Modos ----------------
-function explorar() { if (S.modo !== 'explorar') { S.modo = 'explorar'; lastLect = ''; } }
+function explorar() { S.apertura = false; cerrarAvisoHora(); if (S.modo !== 'explorar') { S.modo = 'explorar'; lastLect = ''; } }
 function irAAhora(volar = true) {
+  S.apertura = false; cerrarAvisoHora();
   parar(); S.mesSerie = null; S.momento = null; S.aguacero = false; $('#capa-aguacero').checked = false;
   const a = ahoraPanama();
   if (volar && S.modo !== 'ahora') {                   // volver a ahora también es un viaje
@@ -2141,6 +2157,8 @@ function prepararUI() {
     if (enCapas) { if ($('#capas').hidden) $('#abrir-capas').click(); } else { cerrarOferta(); soloUnPanel(null); if (S.hoja !== undefined) ponerHoja(2); }
     requestAnimationFrame(() => { $('#para-la-clase').scrollIntoView({ block: 'start' }); $('#clase-t').focus({ preventScroll: true }); });
   });
+  $('#aviso-hora-si').addEventListener('click', () => { irAAhora(); enfocar($('#ahora')); });
+  $('#aviso-hora-no').addEventListener('click', () => { cerrarAvisoHora(); enfocar($('#abrir-menu')); });
   $('#falta-si').addEventListener('click', reintentarFaltas);
   $('#falta-no').addEventListener('click', () => { $('#falta').dataset.cerrado = '1'; pintarFaltas(); });
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.menu-ayuda')) abrirMenu(false); });
@@ -2472,6 +2490,7 @@ function pintarCeroSombra() {
 /** Un solo panel lateral a la vez (Para qué sirve, Ir a…, Confort, Capas o la tarjeta de la forma de ver): al abrir uno, se
  *  cierran los demás. Con null los cierra todos. */
 function soloUnPanel(k) {
+  if (k) cerrarAvisoHora();
   if (k) cerrarExplica();                                         // «Qué significa…» no se queda pegado al abrir otro panel
   // en el teléfono, un panel (Capas, Momentos clave, Confort, Para qué sirve) se abre con la hoja cerrada para tener lugar
   if (k && k !== 'leyenda' && S.hoja !== undefined && S.hoja !== 0) ponerHoja(0);

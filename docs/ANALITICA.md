@@ -6,7 +6,7 @@ Fuente única del esquema de conteo de visitas del visor del Edificio 106 y del 
 
 [GoatCounter](https://www.goatcounter.com/), cuenta `caamano`, con el script oficial `count.js` (unos 3,3 kB comprimido, cargado con `async` al final de la página, sin preconexión). Un solo sitio de GoatCounter cubre los dos repos; se distinguen por la ruta (`/edificio-106/…` y `/piloto/…`) y por el prefijo de los eventos (`106-…` y `piloto-…`).
 
-- Sin cookies. La analítica no guarda nada en el navegador de quien visita salvo la clave `skipgc`, y solo si la persona pide excluirse. El visor tiene sus propias preferencias locales (como `e106-visto`), ajenas a la analítica.
+- Sin cookies. La analítica no guarda nada en el navegador de quien visita salvo la clave `skipgc`, y solo si la persona pide excluirse. El visor tiene sus propias preferencias locales (como `e106-nitidez`), ajenas a la analítica.
 - GoatCounter usa la IP y el navegador solo en memoria para agrupar una visita durante 8 horas con un identificador al azar; no guarda ni la IP ni el texto del navegador.
 - El panel de GoatCounter es privado (sin sesión redirige al inicio de sesión) y el contador público está apagado (responde 403). Ninguna página muestra cifras ni enlaza al panel.
 - No hay CSP en ninguno de los dos sitios. Si algún día se agrega, necesita `script-src https://gc.zgo.at` y `connect-src https://caamano.goatcounter.com`.
