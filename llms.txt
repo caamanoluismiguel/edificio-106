@@ -30,7 +30,7 @@ Resultados que salen del propio visor:
 
 ## Qué no es
 
-- No es un levantamiento. La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
+- No es un levantamiento. La maqueta se hizo con fotos y sus proporciones son aproximadas: parece más ancha que el edificio real. Falta medirla en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
 - No es una medición del clima en el sitio. ERA5 representa una celda de unos 28 km; la temperatura y la humedad de 2001 a 2025 van ajustadas al aeropuerto de Albrook, a unos 4 km, que tampoco es el sitio.
 - No calcula el interior: ni temperatura, ni confort, ni ventilación dentro del aula.
 - No dimensiona desagües.

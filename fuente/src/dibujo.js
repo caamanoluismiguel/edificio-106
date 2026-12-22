@@ -269,7 +269,7 @@ export class Dibujo {
     if (this.datos !== undefined || this._pidiendo || this.e._base === undefined) return;
     this._pidiendo = true;
     pedirJSON(conVersion(this.e._base + 'datos/familias.json')).catch(() => null)   // con la huella ?v=, como los demás datos del 106
-      .then((j) => { this.datos = j?.piezas && j?.familias ? j : null; this.medidas.familiasJSON = !!this.datos; this.medidas.tDatos = Math.round(performance.now()); });
+      .then((j) => { this.datos = j?.piezas && j?.familias ? j : null; this.medidas.familiasJSON = !!this.datos; this.medidas.tDatos = Math.round(performance.now()); if (!this.datos) this.alFaltar?.(); });
   }
 
   /** Pone en la cola los grupos del 106 que ya llegaron. Solo recorre la escena: nada de cajas ni matrices nuevas. */

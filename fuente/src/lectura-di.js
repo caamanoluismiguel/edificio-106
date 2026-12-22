@@ -66,9 +66,17 @@ export function crearLecturaDI(ctx) {
 
   // ---- contenido: datos/di/ y los nombres de familias.json (se piden la primera vez que hacen falta)
   let pDatos = null;
-  const cargar = () => (pDatos ??= Promise.all(['datos/di/fichas.json', 'datos/di/etapas.json', 'datos/familias.json']
-    .map((f) => pedirJSON(conVersion(ctx.BASE + f)).catch(() => null)))
-    .then(([f, e, fam]) => { D.fichas = f; D.etapas = Array.isArray(e) ? e : null; D.familias = fam?.familias ?? null; D.famJSON = fam; ctx.refrescar(); }));
+  const NOMBRE_DATOS = 'las fichas de Diseño industrial';
+  const cargar = () => (pDatos ??= ctx.traer('di', NOMBRE_DATOS, async () => {
+    if (D.fichas && D.etapas && D.familias) return;        // ya llegó todo (con «Reintentar»)
+    const r = await Promise.allSettled(['datos/di/fichas.json', 'datos/di/etapas.json', 'datos/familias.json'].map((f) => pedirJSON(conVersion(ctx.BASE + f))));
+    const [f, e, fam] = r.map((x) => x.value ?? null);
+    D.fichas = f ?? D.fichas; if (Array.isArray(e)) D.etapas = e; if (fam) { D.familias = fam.familias ?? null; D.famJSON = fam; }
+    ctx.refrescar();                                       // lo que sí llegó se usa
+    const mal = r.find((x) => x.status === 'rejected'); if (mal) { pDatos = null; throw mal.reason; }
+  }));
+  /** El dibujo se arma por piezas con familias.json; sin él queda provisional y solo se rehace recargando (la URL guarda la lectura). */
+  const faltaDibujo = () => ctx.falta('di-dibujo', 'el dibujo por piezas', () => { location.reload(); });
   /** mopc=<id>.<valor>,… (B7). Se lee del texto crudo de la URL: un valor puede llevar coma (el vano «1,63» de la guillotina),
    *  que va codificada (%2C), y URLSearchParams la decodificaría antes de partir. */
   function leerOpciones() {
@@ -83,6 +91,7 @@ export function crearLecturaDI(ctx) {
   function conectar() {
     const di = dibujo(); if (!di || di._lectura) return di;
     di._lectura = true;
+    di.alFaltar = faltaDibujo; if (di.datos === null) faltaDibujo();
     di.alElegir = (id) => { D.pieza = id; if (id) D.lente = 'piezas';   // tocar una pieza da su ficha (con «Ver de cerca» si tiene mecanismo)
       ctx.cerrarOferta(); S.verLeyenda = true; if (id) ctx.soloUnPanel('leyenda'); escribirURL(); pintarConmutador(); ctx.refrescar(); };
     if (D.contexto !== di.contexto) di.fijarContexto(D.contexto);
@@ -187,7 +196,7 @@ export function crearLecturaDI(ctx) {
     }
     $('#ley-t').textContent = !id ? 'Piezas' : f ? f.titulo : nombreFam(id);
     $('#ley-que').textContent = !id ? 'Toca una pieza del edificio para ver qué es y cómo se sabe.'
-      : f ? f.texto : 'Esta pieza todavía no tiene ficha.';
+      : f ? f.texto : D.fichas ? 'Esta pieza todavía no tiene ficha.' : 'La ficha de esta pieza no ha llegado.';
     document.querySelectorAll('#di-corte [data-corte-di]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.corteDi === D.corte)));
     pintarCorte();
     $('#di-cerca').hidden = !(id && MECA_FAMILIA[id]);

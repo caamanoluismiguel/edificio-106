@@ -6,7 +6,7 @@ Este documento cuenta cómo se armó el visor de sol y clima del Edificio 106 y 
 
 Actualización del registro: se añadió la corrección de Confort en móvil del 7 de octubre de 2026, realizada por OpenAI Codex. El recuento de la introducción corresponde al corte histórico del 6 de octubre.
 
-El punto de partida fue un modelo de Blender del 106, `Isthmus_v016.blend`, hecho antes de este repositorio por LM con ayuda de IA (Claude), a partir de fotos de Luis Miguel Caamaño y Raúl Alejandro González (autorización escrita de Raúl A. González, 6 oct 2026). El script `fuente/export_web.py` lo parte en grupos de armado (sitio, arquitectura, ventanas, cubiertas, entrada, detalles, vegetación y contexto) y los exporta como GLB para la web. No es un levantamiento. La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas. Por eso se trata como una maqueta digital.
+El punto de partida fue un modelo de Blender del 106, `Isthmus_v016.blend`, hecho antes de este repositorio por LM con ayuda de IA (Claude), a partir de fotos de Luis Miguel Caamaño y Raúl Alejandro González (autorización escrita de Raúl A. González, 6 oct 2026). El script `fuente/export_web.py` lo parte en grupos de armado (sitio, arquitectura, ventanas, cubiertas, entrada, detalles, vegetación y contexto) y los exporta como GLB para la web. No es un levantamiento. La maqueta se hizo con fotos y sus proporciones son aproximadas: parece más ancha que el edificio real. Falta medirla en sitio. Las ventanas de los pisos 2 y 3 son inferidas. Por eso se trata como una maqueta digital.
 
 La pregunta era concreta: cómo trabajan la orientación, los aleros, la lluvia y el viento en un edificio real del trópico, con datos que un docente o un estudiante de arquitectura puedan revisar y discutir en clase. De ahí salen las dos piezas que el visor tuvo desde el primer día: el sol calculado para cada minuto y el clima de cada hora entre 2001 y 2025.
 
@@ -129,7 +129,7 @@ Se recompiló el sitio y se comprobaron seis tamaños de ventana, cambiar la hor
 
 Lo que el visor no hace, según su propio `README.md` y `docs/ciudad/CIUDAD.md`:
 
-- No es un levantamiento. La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
+- No es un levantamiento. La maqueta se hizo con fotos y sus proporciones son aproximadas: parece más ancha que el edificio real. Falta medirla en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
 - No mide el clima en el sitio. ERA5 representa una celda de unos 28 km, subestima los aguaceros cortos y aplana la diferencia entre el día y la noche. El ajuste a Albrook acerca la temperatura y la humedad a las de un aeropuerto a 4,1 km, que tampoco es el sitio.
 - No calcula el interior: ni temperatura, ni confort, ni ventilación dentro del aula. Para eso remite a EnergyPlus o Ladybug Tools.
 - No dimensiona desagües.

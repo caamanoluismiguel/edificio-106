@@ -953,14 +953,16 @@ function volarAEdificio(e) {
 }
 /** Las fichas (datos/ciudad_fichas.json, de fuente/ciudad-fichas.mjs): se piden la primera vez que hacen falta. */
 function cargarFichas() {
-  return (cargarFichas.p ??= pedirJSON(conVersion(BASE + 'datos/ciudad_fichas.json')).then((j) => { NAV.fichas = j; return j; })
-    .catch((e) => { cargarFichas.p = null; anotar('aviso', 'fichas: ' + e); return null; }));
+  return (cargarFichas.p ??= traer('fichas', 'las fichas de los edificios', () => pedirJSON(conVersion(BASE + 'datos/ciudad_fichas.json')).then((j) => { NAV.fichas = j; repintarTarjeta(); return j; }))
+    .then((j) => { if (!j) cargarFichas.p = null; return j; }));
 }
 /** La copa del distrito frente a la del 106 (datos/copa.json, de fuente/copa.py): se pide la primera vez que se abre la ficha del 106. */
 function cargarCopa() {
-  return (cargarCopa.p ??= pedirJSON(conVersion(BASE + 'datos/copa.json'))
-    .catch((e) => { cargarCopa.p = null; anotar('aviso', 'copa: ' + e); return null; }));
+  return (cargarCopa.p ??= traer('copa', 'los datos de la copa de los árboles', () => pedirJSON(conVersion(BASE + 'datos/copa.json')).then((j) => { NAV.copa = j; repintarTarjeta(); return j; }))
+    .then((j) => { if (!j) cargarCopa.p = null; return j; }));
 }
+/** Si la ficha abierta salió sin sus datos y llegaron con «Reintentar», se vuelve a pintar. */
+function repintarTarjeta() { if (NAV.tarjeta && $('#tarjeta-edificio').dataset.sinDatos) mostrarTarjeta(NAV.tarjeta); }
 /** ?edificio=N: la ficha de ese edificio y, si `volar`, la cámara que lo encuadra (el 106, en la vista de la esquina). */
 async function abrirEdificio(q, volar = true) {
   const F = await cargarFichas(), e = buscarEdificio(NAV.mapa, F, q);
@@ -974,7 +976,8 @@ const elDe = (tag, cls, txt) => { const el = document.createElement(tag); if (cl
 async function mostrarTarjeta(e) {
   const el = $('#tarjeta-edificio'), F = NAV.fichas ?? await cargarFichas();
   // la capa marcada y un equipo que dibuja la ciudad (aunque todavía esté llegando)
-  const C = e === NAV.mapa?.e106 ? await cargarCopa() : null;
+  const C = e === NAV.mapa?.e106 ? NAV.copa ?? await cargarCopa() : null;
+  el.dataset.sinDatos = !F || (e === NAV.mapa?.e106 && !C) ? '1' : '';
   const T = ficha(e, F, !!$('#capa-ciudad')?.checked && escena?.ciudadOpc?.nivel !== 'oculta', C);
   $('#te-t').textContent = T.titulo;
   const hijos = [];
@@ -990,6 +993,7 @@ async function mostrarTarjeta(e) {
       hijos.push(cred);
     }
   }
+  else if (!F) hijos.push(elDe('p', null, 'No se pudieron cargar los datos de este edificio.'));   // sin ellos, «no tiene tipo» o «no tiene altura» sería falso
   else {
     if (T.sub) hijos.push(elDe('p', 'te-sub', T.sub));
     hijos.push(elDe('p', null, 'Es una maqueta aproximada. El 106 es el único con un modelo detallado propio, hecho a partir de fotos. Ningún edificio está medido en sitio.'));
@@ -2438,7 +2442,7 @@ function prepararUI() {
 function prepararLecturas() {
   let confortAntes = false;                            // el corte del alero no vuelve: abrirlo mueve la cámara
   LEC = crearLecturaDI({
-    $, S, BASE, reduce, hhmm, telefono: () => ANCHO_HOJA.matches, ponSello, hayMas, ponerHoja, soloUnPanel, plegarRecorrido, textoLeyenda,
+    $, S, BASE, reduce, hhmm, traer, falta, telefono: () => ANCHO_HOJA.matches, ponSello, hayMas, ponerHoja, soloUnPanel, plegarRecorrido, textoLeyenda,
     escena: () => escena,
     refrescar: () => { lastLect = ''; },
     cerrarOferta: () => { $('#oferta-recorrido').hidden = true; clearTimeout(mostrarOferta.t); },
@@ -2684,8 +2688,8 @@ const LENTES = {
   partes: { t: 'Partes y medidas', rampa: null, que: '',
     prueba: 'Toca «Alero» y luego «El alero como voladizo»: cambia el largo y mira cuánto crece el esfuerzo. Después gira el edificio: las etiquetas pasan a la cara que tienes enfrente.',
     porque: 'Nombrar las partes es el primer paso para leer un edificio y conversar sobre él: son las mismas palabras de los planos y de una clase de diseño.',
-    ojo: 'Los nombres son los de uso común en arquitectura. No es un levantamiento. La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas. El modelo muestra lo que se ve por fuera: no dice cómo es la estructura por dentro (columnas, vigas, refuerzos).',
-    tec: 'Cada etiqueta se ancla a un punto del modelo y se dibuja en la cara que mira hacia ti. En la maqueta, 45,5 × 23 m. Según un plano esquemático, el edificio es más angosto. También de la maqueta: aleros a 3,74, 7,40 y 11,10 m, que salen 1,65 m del muro; base de 0,65 m; cumbrera a 15,7 m.' },
+    ojo: 'Los nombres son los de uso común en arquitectura. No es un levantamiento. La maqueta se hizo con fotos y sus proporciones son aproximadas: parece más ancha que el edificio real. Falta medirla en sitio. Las ventanas de los pisos 2 y 3 son inferidas. El modelo muestra lo que se ve por fuera: no dice cómo es la estructura por dentro (columnas, vigas, refuerzos).',
+    tec: 'Cada etiqueta se ancla a un punto del modelo y se dibuja en la cara que mira hacia ti. En la maqueta, 45,5 × 23 m. Parece más ancha que el edificio real. También de la maqueta: aleros a 3,74, 7,40 y 11,10 m, que salen 1,65 m del muro; base de 0,65 m; cumbrera a 15,7 m.' },
 };
 const MODOS = { sol: [['directa', 'Solo directo'], ['total', 'Total'], ['anio', 'Año típico']], lluvia: [['hora', 'Esta hora'], ['anio', 'Año típico']],
   viento: [['hora', 'Esta hora'], ['seca', 'Seca'], ['lluvias', 'Lluvias'], ['anio', 'Año']] };
@@ -2867,7 +2871,7 @@ const PARTES = {
     hace: 'Son más cortas. Por metro, la suroeste recibe casi lo mismo que la sureste, y además el sol bajo de la tarde, el de las horas más calurosas; la noreste, algo menos.' },
   principal: { e: 'Fachada principal', t: 'Fachada principal', a: [[[-17, 9.2, 11.5], 'se']],
     que: 'Cada cara exterior de un edificio es una fachada; la principal es la de la entrada.',
-    aqui: 'Mira al sureste y tiene la entrada con el letrero 106. La de atrás mira al noroeste. En la maqueta, 45,5 × 23 m. Según un plano esquemático, el edificio es más angosto.',
+    aqui: 'Mira al sureste y tiene la entrada con el letrero 106. La de atrás mira al noroeste. En la maqueta, 45,5 × 23 m. Parece más ancha que el edificio real.',
     hace: 'Hacia dónde mira cada fachada decide cuánto sol, lluvia y viento recibe. Pruébalo con Sol en fachadas, Lluvia en fachadas y Viento.' },
   mensula: { e: 'Ménsula', t: 'Ménsula', a: [[[16.75, 3.35, 12.0], 'se'], [[23.3, 3.35, 7.26], 'ne'], [[-4.52, 3.35, -12.0], 'no'], [[-23.4, 3.35, -6.85], 'so']],
     que: 'Una pieza en forma de escuadra que sostiene el alero desde abajo, como el soporte de una repisa.',

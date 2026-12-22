@@ -47,7 +47,7 @@ Cómo está hecho: en la mesa, WebXR (`immersive-ar` con hit-test) pone la escen
 
 ## Qué no es
 
-- **No es un levantamiento.** La maqueta se hizo con fotos. Comparada con un plano esquemático, sale cerca de un 5 % más larga y un 20 % más ancha. Las alturas no se han comprobado y falta medir en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
+- **No es un levantamiento.** La maqueta se hizo con fotos y sus proporciones son aproximadas: parece más ancha que el edificio real. Falta medirla en sitio. Las ventanas de los pisos 2 y 3 son inferidas.
 - **No es una medición del clima en el sitio.** ERA5 representa una celda de unos 28 km: subestima los aguaceros cortos, adelanta en promedio unas 2 h el máximo diario de la lluvia sobre tierra (una media global de junio a agosto contra IMERG, según Watters et al., 2021) y achica la diferencia entre el día y la noche: su máxima y su mínima diarias se separan de 4 a 6 °C, y en el aeropuerto de Albrook, a 4 km, de 5 a 8 °C. Por eso la temperatura y la humedad de 2001–2025 van ajustadas a Albrook (`fuente/ajuste_albrook.py`), que tampoco es el sitio.
 - **No calcula el interior.** Ni temperatura, ni confort, ni ventilación dentro del aula (eso pide una simulación de fluidos). La página dice qué usar en cada caso: EnergyPlus o Ladybug Tools con el archivo de clima de Albrook.
 - **No es el canal en vivo.** Los barcos no son la posición real de ningún barco: siguen el eje del canal de OpenStreetMap a un ritmo cercano al promedio de la ACP. Los edificios del entorno son volúmenes con altura estimada (OpenStreetMap, Open Buildings o Street View) y el relieve lejano tiene errores de algunos metros.
