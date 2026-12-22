@@ -1,7 +1,7 @@
 // Clima del Edificio 106: 25 años hora por hora (2001–2025, ERA5 vía Open-Meteo), valores típicos por mes y hora,
 // y el tiempo real: pronóstico «best_match» de Open-Meteo (combina modelos solo); da valores cada 15 min interpolados,
 // pero el modelo corre varias veces al día, no cada 15 min.
-import { binario } from './datos.js';
+import { binario, pedirJSON } from './datos.js';
 import { LAT, LON } from './sol.js';
 import { ajustarT, ajustarHR, ruidoT } from './ajuste.js';
 import TEMPORADAS from './temporadas.json';
@@ -35,7 +35,7 @@ export class Clima {
   /** ERA5 ajustado a Albrook (src/ajuste.js), salvo con ?era5=crudo en la URL. */
   async cargarAjuste(url) {
     if (/[?&]era5=crudo/.test(globalThis.location?.search ?? '')) return false;
-    try { this.ajuste = await (await fetch(url)).json(); } catch (e) { this.ajuste = null; }
+    try { this.ajuste = await pedirJSON(url); } catch (e) { this.ajuste = null; }
     return !!this.ajuste;
   }
   /** Temperatura y humedad de la hora i de la serie, ajustadas si hay ajuste. */
@@ -46,7 +46,7 @@ export class Clima {
   }
 
   async cargarResumen(url) {
-    try { this.r = await (await fetch(url)).json(); this.ok = true; } catch (e) { this.ok = false; }
+    try { this.r = await pedirJSON(url); this.ok = true; } catch (e) { this.ok = false; }
     return this.ok;
   }
 

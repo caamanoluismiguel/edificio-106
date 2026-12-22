@@ -3,7 +3,7 @@
 // propias: usa las del 106 (el HUD, el dock, la tarjeta de la lente #leyenda, la tarjeta del recorrido #recorrido y la oferta
 // #oferta-recorrido), así el lenguaje es el mismo. El dibujo es el de dibujo.js (escena.ponerLecturaDI). Todo el contenido sale de
 // datos/di/ (fichas.json y etapas.json, carril F); aquí solo hay rótulos de interfaz.
-import { conVersion } from './datos.js';
+import { conVersion, pedirJSON } from './datos.js';
 import { CERTEZA } from './mecanismos/comun.js';
 import { MECANISMOS, svgUbicacion } from './mecanismos/indice.js';
 import { crearAnfitrion } from './mecanismos/anfitrion.js';
@@ -71,7 +71,7 @@ export function crearLecturaDI(ctx) {
   // ---- contenido: datos/di/ y los nombres de familias.json (se piden la primera vez que hacen falta)
   let pDatos = null;
   const cargar = () => (pDatos ??= Promise.all(['datos/di/fichas.json', 'datos/di/etapas.json', 'datos/familias.json']
-    .map((f) => fetch(conVersion(ctx.BASE + f)).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+    .map((f) => pedirJSON(conVersion(ctx.BASE + f)).catch(() => null)))
     .then(([f, e, fam]) => { D.fichas = f; D.etapas = Array.isArray(e) ? e : null; D.familias = fam?.familias ?? null; D.famJSON = fam; ctx.refrescar(); }));
   /** mopc=<id>.<valor>,… (B7). Se lee del texto crudo de la URL: un valor puede llevar coma (el vano «1,63» de la guillotina),
    *  que va codificada (%2C), y URLSearchParams la decodificaría antes de partir. */

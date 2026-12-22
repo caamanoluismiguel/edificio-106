@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Escena, U, GRUPOS, RAMPA_SOL } from './escena.js';
 import { Sonido } from './sonido.js';
-import { puntosIntro, conVersion } from './datos.js';
+import { puntosIntro, conVersion, pedirJSON } from './datos.js';
 import { posicionSol, vectorSol, diasCeroSombra, saleYPone, sombraPoste, rumboTexto, FACHADAS, incidencia, dniDespejado, dniDespejadoEra5, mediodiaSolar, EJE_LARGO } from './sol.js';
 import { posicionLuna } from './luna.js';
 import { Clima, textoAlbrook, umbralLluvia, LLUVIAS, esLluvias, SECA_TXT, LLUVIAS_TXT } from './clima.js';
@@ -248,16 +248,27 @@ async function arrancar() {
   const pModelo = escena.cargar(BASE, (g, l, t) => {
     if (t) bytes[g] = [l, t];
     const [L, T] = Object.values(bytes).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
-    if (T) estadoCarga(`Modelo · ${f1(L / 1e6)} MB`);
+    if (T && !escena.cargado) estadoCarga(`Modelo · ${f1(L / 1e6)} MB`);
     if (l === 1 && t === 1) compilarPronto();
   });
-  escena.alCambiarCiudad = pintarCiudad;
-  if (!/[?&]ligero/.test(location.search)) pModelo.then(() => escena.cargaCompleta).then(() => fetch(conVersion(BASE + 'datos/ciudad_mapa.json'))).then((r) => r.json())
-    .then((j) => { NAV.mapa = new Mapa(j); controls.enablePan = true; NAV.listo?.(); }).catch((e) => anotar('aviso', 'mapa de la ciudad: ' + e));
+  escena.alCambiarCiudad = () => {
+    pintarCiudad();
+    if (escena.ciudadFallo || escena.faltanPostes) falta('ciudad', escena.ciudadFallo ? 'la ciudad' : 'los postes de luz', () => escena.reintentarCiudad());
+    else if (escena.ciudadLista) llego('ciudad');
+  };
+  if (!/[?&]ligero/.test(location.search)) pModelo.then(() => escena.cargaCompleta).then(() => traer('mapa', 'el mapa de la ciudad', async () => {
+    NAV.mapa = new Mapa(await pedirJSON(conVersion(BASE + 'datos/ciudad_mapa.json'))); controls.enablePan = true; NAV.listo?.();
+  }));
   pModelo.then(() => escena.arrancarCiudad(pFinIntro));
-  clima.cargarAjuste(conVersion(BASE + 'datos/ajuste_albrook.json')).then(() => { lastLect = ''; if (clima.ok) pintarMomentos(); pintarCifrasClima(); });
-  clima.cargarResumen(conVersion(BASE + 'datos/clima_resumen.json')).then((ok) => { if (ok) { dibujarDecadas(); pintarMomentos(); pintarConsultas(); pintarCifrasClima(); } });
-  fetch(conVersion(BASE + 'datos/consultas.json')).then((r) => r.json()).then((j) => { consultas = j; pintarConsultas(); pintarRadiacion(); lastLect = ''; }).catch((e) => anotar('aviso', 'consultas: ' + e));
+  traer('ajuste', 'el ajuste del clima', async () => {
+    const ok = await clima.cargarAjuste(conVersion(BASE + 'datos/ajuste_albrook.json')); lastLect = ''; if (clima.ok) pintarMomentos(); pintarCifrasClima();
+    if (!ok && !/[?&]era5=crudo/.test(location.search)) throw new Error('ajuste_albrook.json');
+  });
+  traer('resumen', 'el resumen del clima', async () => {
+    if (!await clima.cargarResumen(conVersion(BASE + 'datos/clima_resumen.json'))) throw new Error('clima_resumen.json');
+    dibujarDecadas(); pintarMomentos(); pintarConsultas(); pintarCifrasClima(); lastLect = '';
+  });
+  traer('consultas', 'las cifras de sol, lluvia y viento', async () => { consultas = await pedirJSON(conVersion(BASE + 'datos/consultas.json')); pintarConsultas(); pintarRadiacion(); lastLect = ''; });
   const pVivo = clima.cargarVivo();
   // si el primer intento falla (red lenta o el navegador ocupado compilando la escena), se reintenta a los 20 s y al minuto
   // en vez de esperar al refresco de los 10 min
@@ -280,14 +291,8 @@ async function arrancar() {
   });
   // «Modelo cargado» solo con todas las partes; en el teléfono el entorno (grupos diferidos) llega después del edificio
   escena.cargaCompleta.then(() => { if (!escena.fallidos.size) estadoCarga('Edificio cargado'); return escena.cargaDiferida; })
-    .then(() => estadoCarga(escena.fallidos.size ? 'Faltó cargar una parte del modelo' : 'Modelo cargado'));
-  escena.cargaCompleta.then(() => {
-    // cuerpo, cubiertas y ventanas, más las piezas del pórtico pegadas al edificio (en entrada.glb hay vigas que llegan a z ≈ 30)
-    const c = new THREE.Box3(); for (const g of ['arquitectura', 'cubiertas', 'ventanas']) if (escena.grupos[g]?.root) c.expandByObject(escena.grupos[g].root);
-    const cerca = c.clone().expandByScalar(5), b = new THREE.Box3();
-    escena.grupos.entrada?.root.traverse((o) => { if (o.isMesh && cerca.containsBox(b.setFromObject(o))) c.union(b); });
-    if (!c.isEmpty()) ESQ106 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? c.max.x : c.min.x, i & 2 ? c.max.y : c.min.y, i & 4 ? c.max.z : c.min.z));
-  });
+    .then(revisarModelo);
+  escena.cargaCompleta.then(medirEsq106);
   // la serie horaria: en escritorio, en un rato libre después del modelo; en el teléfono, cuando algo la necesita (o con un enlace a 2001–2025)
   if (!q.serieAlPedir || /[?&]prueba/.test(location.search) || /^#m-20(0[1-9]|1\d|2[0-5])/.test(location.hash))
     escena.cargaCompleta.then(() => { if (globalThis.requestIdleCallback) requestIdleCallback(() => pedirSerie(), { timeout: 3000 }); else setTimeout(pedirSerie, 500); });
@@ -298,6 +303,15 @@ async function arrancar() {
     while (!(innerWidth > 200 && innerHeight > 200 && document.visibilityState === 'visible') || intro) await new Promise((ok) => setTimeout(ok, 500));
     setTimeout(medir, 3000);
   });
+}
+
+/** Las ocho esquinas de la caja del 106 (ESQ106), con las partes que hayan llegado. */
+function medirEsq106() {
+  // cuerpo, cubiertas y ventanas, más las piezas del pórtico pegadas al edificio (en entrada.glb hay vigas que llegan a z ≈ 30)
+  const c = new THREE.Box3(); for (const g of ['arquitectura', 'cubiertas', 'ventanas']) if (escena.grupos[g]?.root) c.expandByObject(escena.grupos[g].root);
+  const cerca = c.clone().expandByScalar(5), b = new THREE.Box3();
+  escena.grupos.entrada?.root.traverse((o) => { if (o.isMesh && cerca.containsBox(b.setFromObject(o))) c.union(b); });
+  if (!c.isEmpty()) ESQ106 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? c.max.x : c.min.x, i & 2 ? c.max.y : c.min.y, i & 4 ? c.max.z : c.min.z));
 }
 
 let compilando = 0;
@@ -312,9 +326,43 @@ function compilarPronto() {
 function pedirSerie() {
   if (clima.horario) return Promise.resolve(true);
   if (pedirSerie.p || performance.now() - (pedirSerie.fallo ?? -1e9) < 30000) return pedirSerie.p ?? Promise.resolve(false);
-  return (pedirSerie.p = clima.cargarHorario(BASE).then(() => { dibujarDecadas(); refrescar(); return true; })
-    .catch((e) => { console.warn('clima horario', e); pedirSerie.fallo = performance.now(); return false; })
+  return (pedirSerie.p = clima.cargarHorario(BASE).then(() => { dibujarDecadas(); refrescar(); llego('serie'); return true; })
+    .catch((e) => { console.warn('clima horario', e); pedirSerie.fallo = performance.now();
+      falta('serie', 'el clima hora por hora de 2001 a 2025', () => { pedirSerie.fallo = undefined; return pedirSerie(); }); return false; })
     .finally(() => { pedirSerie.p = null; }));
+}
+
+// ---------------- Lo que no llegó por la red ----------------
+// Cada pedido se repite solo dos veces (datos.js, insistir). Lo que aun así no llega queda en FALTAS y se dice en #falta, con un
+// botón para volver a pedirlo: el visor nunca se presenta como completo si le falta una parte.
+const FALTAS = new Map();
+const PARTE = { sitio: 'el terreno', arquitectura: 'los muros', ventanas: 'las ventanas', cubiertas: 'los techos', entrada: 'la entrada', detalles: 'los detalles',
+  vegetacion: 'las plantas', contexto: 'el entorno', arboles: 'los árboles' };
+const enLista = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1));
+function falta(clave, nombre, reintentar) { FALTAS.set(clave, { nombre, reintentar }); $('#falta').dataset.cerrado = ''; pintarFaltas(); }
+function llego(clave) { if (FALTAS.delete(clave)) pintarFaltas(); }
+function pintarFaltas(otra = false) {
+  const el = $('#falta'); if (!el || el.dataset.pidiendo) return;
+  el.hidden = !FALTAS.size || !!el.dataset.cerrado;
+  if (FALTAS.size) $('#falta-texto').textContent = `${otra ? 'Todavía falta' : 'Faltó cargar'}: ${enLista([...FALTAS.values()].map((f) => f.nombre))}.${otra ? ' Revisa tu conexión.' : ''}`;
+}
+async function reintentarFaltas() {
+  const el = $('#falta'), b = $('#falta-si'); if (el.dataset.pidiendo) return;
+  el.dataset.pidiendo = '1'; b.disabled = true; $('#falta-texto').textContent = 'Reintentando…';
+  await Promise.all([...FALTAS.values()].map((f) => Promise.resolve(f.reintentar()).catch(() => {})));
+  delete el.dataset.pidiendo; b.disabled = false; pintarFaltas(true);
+  if (!FALTAS.size) aviso('Listo: ya llegó todo.');
+}
+/** Pide un dato y lo usa (`hacer`); si falla, lo anota en FALTAS para poder reintentarlo. Nunca rechaza: da null. */
+const traer = (clave, nombre, hacer) => hacer().then((v) => { llego(clave); return v; }, (e) => {
+  anotar('aviso', clave + ': ' + e); falta(clave, nombre, () => traer(clave, nombre, hacer)); return null;
+});
+/** ¿Llegaron todas las partes del modelo? «Modelo cargado» solo en ese caso. */
+function revisarModelo() {
+  const f = [...escena.fallidos];
+  if (f.length) falta('modelo', enLista(f.map((g) => PARTE[g] ?? g)), async () => { await escena.reintentar(); medirEsq106(); lastLect = ''; revisarModelo(); }); else llego('modelo');
+  if (escena.faltanTexturas) falta('texturas', 'algunas texturas', () => { location.reload(); });
+  estadoCarga(f.length ? 'Faltó cargar una parte del modelo' : escena.faltanTexturas ? 'Faltaron algunas texturas' : 'Modelo cargado');
 }
 
 function estadoCarga(t) { const el = $('#carga-estado'); if (el) el.textContent = t; }
@@ -889,12 +937,12 @@ function volarAEdificio(e) {
 }
 /** Las fichas (datos/ciudad_fichas.json, de fuente/ciudad-fichas.mjs): se piden la primera vez que hacen falta. */
 function cargarFichas() {
-  return (cargarFichas.p ??= fetch(conVersion(BASE + 'datos/ciudad_fichas.json')).then((r) => r.json()).then((j) => { NAV.fichas = j; return j; })
+  return (cargarFichas.p ??= pedirJSON(conVersion(BASE + 'datos/ciudad_fichas.json')).then((j) => { NAV.fichas = j; return j; })
     .catch((e) => { cargarFichas.p = null; anotar('aviso', 'fichas: ' + e); return null; }));
 }
 /** La copa del distrito frente a la del 106 (datos/copa.json, de fuente/copa.py): se pide la primera vez que se abre la ficha del 106. */
 function cargarCopa() {
-  return (cargarCopa.p ??= fetch(conVersion(BASE + 'datos/copa.json')).then((r) => r.json())
+  return (cargarCopa.p ??= pedirJSON(conVersion(BASE + 'datos/copa.json'))
     .catch((e) => { cargarCopa.p = null; anotar('aviso', 'copa: ' + e); return null; }));
 }
 /** ?edificio=N: la ficha de ese edificio y, si `volar`, la cámara que lo encuadra (el 106, en la vista de la esquina). */
@@ -1333,7 +1381,7 @@ function pintarCiudad() {
   c.checked = !oculta;
   const porCap = escena.capacidad > 0 && !o?.manual ? ' porque este equipo no pudo con la calidad máxima' : '';
   nota.textContent = !o || escena.ciudadEncendida === false ? '' : o.nivel === 'oculta' ? (porCap ? `No se muestra${porCap}.` : o.caidas?.length || o.piso === 'oculta' ? 'Se apagó sola porque el equipo iba lento.' : '')
-    : !escena.ciudadLista ? 'Llega después del edificio.' : o.nivel === 'medio' ? (escena.simplificado ? 'Va sin el detalle de cerca porque elegiste simplificar sombras y efectos.' : porCap ? `Va sin el detalle de cerca${porCap}.` : 'En este equipo va sin el detalle de cerca.')
+    : escena.ciudadFallo ? 'No llegó. Usa «Reintentar» en el aviso de arriba.' : !escena.ciudadLista ? 'Llega después del edificio.' : escena.ciudad?.faltaAlto ? 'No llegó el detalle de cerca; recarga la página para pedirlo otra vez.' : o.nivel === 'medio' ? (escena.simplificado ? 'Va sin el detalle de cerca porque elegiste simplificar sombras y efectos.' : porCap ? `Va sin el detalle de cerca${porCap}.` : 'En este equipo va sin el detalle de cerca.')
       : o.nivel === 'liviano' ? (porCap ? `Va sin el detalle de cerca y sin su sombra lejos del 106${porCap}.` : 'En este equipo va sin el detalle de cerca y sin su sombra lejos del 106.') : '';
   pintarEncuadres();
 }
@@ -1942,8 +1990,7 @@ function pintarMomentos() {
 let relojPedido = false, relojListo = false;
 function pedirReloj() {
   if (relojPedido) return; relojPedido = true;
-  fetch(conVersion(BASE + 'datos/reloj_lluvia.json')).then((r) => r.json()).then(pintarReloj)
-    .catch((e) => { relojPedido = false; anotar('aviso', 'reloj de la lluvia: ' + e); });
+  traer('reloj', 'el reloj de la lluvia', () => pedirJSON(conVersion(BASE + 'datos/reloj_lluvia.json')).then(pintarReloj));
 }
 function pintarReloj(R) {
   const E = R.era5.pct, A = R.albrook.pct, C = 80, R0 = 0, R1 = 58, RA = 66;     // centro, radios (desde el centro: el radio es el % del máximo), arco AUTO
@@ -2086,6 +2133,15 @@ function prepararUI() {
   const menu = $('#menu-lista'), abrirMenu = (abrir) => { menu.hidden = !abrir; $('#abrir-menu').setAttribute('aria-expanded', String(abrir)); };
   $('#abrir-menu').addEventListener('click', () => { abrirMenu(menu.hidden); if (!menu.hidden) menu.querySelector('button').focus(); });
   menu.addEventListener('click', (e) => { if (e.target.closest('button')) abrirMenu(false); });
+  // «Para la clase» vive en la hoja (teléfono), en el panel lateral o en Capas (intermedio): el menú la trae a la vista
+  $('#abrir-clase').addEventListener('click', () => {
+    if (S.paso != null) recorrido(null);
+    const enCapas = !!$('#para-la-clase').closest('#capas');
+    if (enCapas) { if ($('#capas').hidden) $('#abrir-capas').click(); } else { cerrarOferta(); soloUnPanel(null); if (S.hoja !== undefined) ponerHoja(2); }
+    requestAnimationFrame(() => { $('#para-la-clase').scrollIntoView({ block: 'start' }); $('#clase-t').focus({ preventScroll: true }); });
+  });
+  $('#falta-si').addEventListener('click', reintentarFaltas);
+  $('#falta-no').addEventListener('click', () => { $('#falta').dataset.cerrado = '1'; pintarFaltas(); });
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.menu-ayuda')) abrirMenu(false); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { const dentro = menu.contains(document.activeElement); abrirMenu(false); if (dentro) $('#abrir-menu').focus(); } });
   $('#cerrar-acerca').addEventListener('click', () => $('#acerca').close?.());
@@ -2537,6 +2593,7 @@ const solARatos = (c, p) => p.alt > 2 && c?.dni != null && c.dni >= UMBRAL_SOL &
 function textoFachada(p, c) {
   const f = FACHADAS[S.fachada], sp = sombraPoste(p.alt, p.az), inc = incidencia(p.alt, p.az, f.rumbo);
   // con el sol a menos de 0,5° no hay sombra del poste que comparar (sombraPoste da null): se dice solo la hora
+  $('#fachada-sol').textContent = '';
   if (!sp) { $('#fachada-texto').textContent = `Son las ${hhmm(S.min)} en Panamá y el sol está ${enHorizonte(p) ? 'en el horizonte' : 'bajo el horizonte'}.`; return; }
   // la geometría dice si el sol mira a la fachada; el dato de esa hora (DNI) dice si su rayo llega con fuerza
   const dni = c?.dni, debil = dni != null && dni < UMBRAL_SOL, hacia = `hacia el ${rumboTexto(sp.rumbo)}`, largo = `${f1(sp.largo, 2)} veces tu estatura`;
@@ -2547,7 +2604,8 @@ function textoFachada(p, c) {
     : debil ? `El sol mira a esta fachada, pero ${dniDespejado(p.alt) < UMBRAL_SOL ? 'está tan bajo que su rayo llega débil' : dni < 20 ? 'las nubes lo tapan' : 'las nubes casi lo tapan'}: la radiación directa es de ${miles(Math.round(dni))} W/m², menos de los 120 W/m² con que la OMM cuenta horas de sol, y las sombras ${dni < 20 ? 'no se marcan' : 'apenas se marcan'}.`
     : aRatos ? `El sol mira a esta fachada; con ${Math.round(c.nubes)} % de nubes llega a ratos o velado (${miles(Math.round(dni / 10) * 10)} W/m² de media en la hora).`
     : 'Esta fachada recibe sol directo.';
-  $('#fachada-texto').textContent = `Son las ${hhmm(S.min)}. El sol está a ${f1(p.alt)}° de altura, hacia el ${rumboTexto(p.az)}. ${frente}`
+  $('#fachada-sol').textContent = frente;
+  $('#fachada-texto').textContent = `Son las ${hhmm(S.min)}. El sol está a ${f1(p.alt)}° de altura, hacia el ${rumboTexto(p.az)}.`
     + (llueveE ? '' : debil || aRatos ? ` Si el sol se asoma, tu sombra se proyectará ${hacia} y medirá ${largo}.` : ` Tu sombra debería proyectarse ${hacia} y medir ${largo}: compárala con la del modelo.`);
 }
 
@@ -3492,7 +3550,7 @@ function listaConsultas() {
 let confortJ = null, confortP = null, confortPintado = false;
 /** confort.json se pide una sola vez, al abrir Confort o «Para qué sirve» (la tarjeta 7 cita su alivio medio bajo el alero). */
 function cargarConfort() {
-  return confortP ??= fetch(conVersion(BASE + 'datos/confort.json')).then((r) => r.json())
+  return confortP ??= pedirJSON(conVersion(BASE + 'datos/confort.json'))
     .then((j) => { confortJ = j; pintarAlivio(); return j; })
     .catch((e) => { confortP = null; throw e; });
 }

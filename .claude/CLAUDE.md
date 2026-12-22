@@ -60,7 +60,8 @@ Después del push, Pages tarda de 1 a 3 minutos. Comprobar que lo que está en v
   - lenguaje técnico: «incide», «se proyecta»;
   - números con coma decimal y punto de miles (`num()` en main.js; `toLocaleString('es-PA')` da formato de EE. UU.).
 - **Interfaz:**
-  - sin degradados;
+  - paneles planos y opacos en todos los tamaños (21 dic 2026): `--panel` (#131e23, botones y píldoras) y `--panel-2`/`--solido` (#0e171b, paneles), sin `backdrop-filter`, `filter: blur()`, brillos ni degradados. La separación la dan el borde y la sombra. Las únicas rampas son escalas de datos: la regla del día (luz del cielo) y las leyendas de las formas de ver. Texto con contraste de 4,5:1 o más;
+  - lo que no llega por la red se dice: cada pedido va por `pedirJSON` o `binario` (datos.js, dos reintentos) y, si falla, por `traer`/`falta` (main.js), que lo muestran en `#falta` con «Reintentar». «Modelo cargado» solo si llegaron todas las partes;
   - solo se renombran los botones listados en el glosario de `edificio-106-UX-MANUAL.md` (fuera del repo, ver «Referencias fuera del repo»); «Confort» no cambia;
   - no sobrecargar;
   - poco esfuerzo y alto valor primero;

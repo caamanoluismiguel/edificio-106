@@ -23,7 +23,19 @@ function desdeBase64(txt) {
   return out;
 }
 
-async function leer(url, onProgress) {
+/** Repite un pedido que falló: dos veces más, con una espera corta. Un corte breve de la red no debe dejar el edificio sin techo. */
+const ESPERAS = [700, 2500];
+export async function insistir(hacer) {
+  for (let i = 0; ; i++) {
+    try { return await hacer(); }
+    catch (e) { if (i >= ESPERAS.length) throw e; await new Promise((ok) => setTimeout(ok, ESPERAS[i])); }
+  }
+}
+/** Un JSON (la URL ya lleva su versión). Una respuesta de error cuenta como fallo, no como dato. */
+export const pedirJSON = (url) => insistir(async () => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+
+const leer = (url, onProgress) => insistir(() => leerUna(url, onProgress));
+async function leerUna(url, onProgress) {
   const r = await fetch(conVersion(url));
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const total = +r.headers.get('content-length') || 0;

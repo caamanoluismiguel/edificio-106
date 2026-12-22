@@ -68,7 +68,7 @@ function leyendaCerteza() {
   const caja = document.createElement('details');
   caja.id = 'leyenda-certeza'; caja.open = !angosta;
   caja.style.cssText = `position:fixed;z-index:6;right:12px;${angosta ? 'top:calc(env(safe-area-inset-top, 0px) + 64px)' : 'bottom:16px'};width:min(320px, calc(100vw - 24px));box-sizing:border-box;`
-    + 'background:var(--panel-2);border:1px solid var(--linea-2);border-radius:12px;padding:12px 14px;color:var(--cal);backdrop-filter:blur(12px)';
+    + 'background:var(--panel-2);border:1px solid var(--linea-2);border-radius:12px;padding:12px 14px;color:var(--cal)';
   const h = document.createElement('summary');
   h.textContent = 'Certeza de la ciudad';
   h.style.cssText = 'cursor:pointer;font:500 12px/1 var(--datos);color:var(--cal-2);letter-spacing:.1em;text-transform:uppercase;min-height:24px;display:flex;align-items:center';
@@ -97,7 +97,7 @@ export class Ciudad {
 
   /** Pide los GLB (una vez). leerGLB es el de escena.cargar (mismo cargador, meshopt y huella de versión). */
   pedir(leerGLB) {
-    this._alto ??= this.conAlto ? leerGLB('ciudad_alto').then((g) => { g.scene.updateMatrixWorld(true); return g; }).catch((e) => { console.warn('ciudad: detalle alto', e); return null; }) : Promise.resolve(null);
+    this._alto ??= this.conAlto ? leerGLB('ciudad_alto').then((g) => { g.scene.updateMatrixWorld(true); return g; }).catch((e) => { console.warn('ciudad: detalle alto', e); this.faltaAlto = true; return null; }) : Promise.resolve(null);
     return (this._gltf ??= leerGLB('ciudad').then((g) => {
       g.scene.updateMatrixWorld(true); let d = null;
       g.scene.traverse((o) => { if (!d && o.userData?.reemplaza) d = o.userData; });

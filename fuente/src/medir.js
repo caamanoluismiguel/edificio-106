@@ -49,7 +49,7 @@ export function medir(escena) {
   caja.setAttribute('role', 'status');
   caja.style.cssText = 'position:fixed;left:12px;top:calc(env(safe-area-inset-top, 0px) + 64px);z-index:80;max-width:calc(100vw - 24px);'
     + 'background:var(--panel-2);border:1px solid var(--linea-2);border-radius:12px;padding:8px 10px;color:var(--cal);'
-    + 'font:500 11px/1.45 var(--datos);font-variant-numeric:tabular-nums;backdrop-filter:blur(10px);cursor:pointer;user-select:text';
+    + 'font:500 11px/1.45 var(--datos);font-variant-numeric:tabular-nums;cursor:pointer;user-select:text';
   const pre = document.createElement('pre');
   pre.style.cssText = 'margin:0;font:inherit;white-space:pre-wrap';
   const fila = document.createElement('div');

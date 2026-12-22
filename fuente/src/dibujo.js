@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { LineSegments2 } from 'three/addons/lines/webgpu/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { conVersion } from './datos.js';
+import { conVersion, pedirJSON } from './datos.js';
 import { PLANTA } from './mecanismos/planta-106.js';
 
 export const LECTURA_DI = typeof location !== 'undefined' && /[?&]lectura=di(?:&|#|$)/.test(location.search);
@@ -268,8 +268,7 @@ export class Dibujo {
   #pedirFamilias() {
     if (this.datos !== undefined || this._pidiendo || this.e._base === undefined) return;
     this._pidiendo = true;
-    fetch(conVersion(this.e._base + 'datos/familias.json'))   // con la huella ?v=, como los demás datos del 106
-     .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    pedirJSON(conVersion(this.e._base + 'datos/familias.json')).catch(() => null)   // con la huella ?v=, como los demás datos del 106
       .then((j) => { this.datos = j?.piezas && j?.familias ? j : null; this.medidas.familiasJSON = !!this.datos; this.medidas.tDatos = Math.round(performance.now()); });
   }
 

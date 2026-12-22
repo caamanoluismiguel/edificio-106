@@ -17,7 +17,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { vectorSol, FACHADAS, posicionSol, saleYPone } from './sol.js';
-import { binario, conVersion } from './datos.js';
+import { binario, conVersion, insistir, pedirJSON } from './datos.js';
 import { NIVEL, NIVELES, VIGIA, Vigia, bajar, capacidad, nivelSondeo } from './ciudad-nivel.js';
 import { Barcos } from './barcos.js';
 import { luzInterior, encendida, semillaFachada, conCuarto, K as K_INTERIOR } from './interiores.js';
@@ -752,7 +752,7 @@ export class Escena {
     try { await MeshoptDecoder.ready; loader.setMeshoptDecoder(MeshoptDecoder); } catch (e) { /* sin meshopt no hay modelo */ }
     const tex = new THREE.TextureLoader();
     const texturas = {};
-    const cargaTex = (f) => texturas[f] ??= tex.loadAsync(conVersion(base + 'texturas/' + f)).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }).catch(() => null);
+    const cargaTex = (f) => texturas[f] ??= insistir(() => tex.loadAsync(conVersion(base + 'texturas/' + f))).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }).catch((e) => { console.warn('textura', f, e); this.faltanTexturas = true; return null; });
     const sinArboles = (g) => g !== 'arboles' || !/[?&]arboles=0/.test(location.search);   // ?arboles=0: sin los árboles de CdS
     const lista = (this.calidad.grupos ?? GRUPOS).filter(sinArboles);
     // los diferidos NO están en `lista` en el teléfono (se piden aparte): solo se les quita arboles con ?arboles=0
@@ -803,6 +803,7 @@ export class Escena {
       if (nombre === 'cubiertas' && !livianas) this.#sombraCubiertas(leerGLB, idx, uMin, uMax);
       return info;
     };
+    this._uno = uno;
     // de dos en dos, en el orden del armado: lo primero que se arma llega primero
     const orden = GRUPOS.filter(g => lista.includes(g) && !diferidos.includes(g));
     const promesas = {};
@@ -816,6 +817,17 @@ export class Escena {
       for (const g of diferidos) { await libre(); await (promesas[g] = uno(g).catch((e) => { console.warn('grupo', g, e); this.fallidos.add(g); this.listos.add(g); })); }
     }) : this.cargaCompleta;
     return this;
+  }
+
+  /** Vuelve a pedir las partes del modelo que no llegaron (`fallidos`). Devuelve true si ya están todas. */
+  async reintentar() {
+    for (const g of [...this.fallidos]) {
+      try { await this._uno(g); this.fallidos.delete(g); } catch (e) { console.warn('grupo', g, e); continue; }
+      if (g === 'contexto' && this.ciudadLista) { await this.ciudad.filtrarContexto(this.grupos.contexto.root).catch((e) => console.warn('ciudad: filtrar contexto', e)); this.fijarNivelCiudad(this.ciudadOpc.nivel); }
+      this._silueta = null; this.prepararSilueta();        // la silueta de las sombras se había medido sin esta parte
+    }
+    this.sun.shadow.needsUpdate = true; this.sucio = true;
+    return !this.fallidos.size;
   }
 
   // ---------- LA CIUDAD (encendida por defecto): edificios del kit, su nivel y su sombra ----------
@@ -855,8 +867,27 @@ export class Escena {
         o.nivel = n; o.motivo = r.motivo + (n !== r.nivel ? ` (queda en ${n})` : '');
       }
       await this.#cargarCiudad();
-    })().catch((e) => console.warn('ciudad', e));
+    })().catch((e) => this.#falloCiudad(e));
     return this.cargaCiudad;
+  }
+  #falloCiudad(e) { console.warn('ciudad', e); this.ciudadFallo = true; this.alCambiarCiudad?.(); }
+  /** Vuelve a pedir la ciudad (o solo sus postes de luz) si no llegó. Devuelve true si ya está. */
+  async reintentarCiudad() {
+    if (this.ciudadFallo) { this.ciudadFallo = false; this.ciudad = null; await (this.cargaCiudad = this.#cargarCiudad().catch((e) => this.#falloCiudad(e))); }
+    else if (this.faltanPostes) { this.faltanPostes = false; await this.#ponerPostes(this.#pedirPostes()); this.alCambiarCiudad?.(); }
+    this.sucio = true;
+    return !this.ciudadFallo && !this.faltanPostes;
+  }
+  #pedirPostes() {
+    return Promise.all([import('./postes.js'), pedirJSON(conVersion(this._base + 'datos/postes.json'))]).catch((e) => { console.warn('postes', e); this.faltanPostes = true; return null; });
+  }
+  async #ponerPostes(pPostes) {
+    const pp = await pPostes; if (!pp) return;
+    const o = this.ciudadOpc, idx = GRUPOS.indexOf('contexto'), t1 = performance.now(), [{ armarPostes }, d] = pp;
+    this.postes = armarPostes(d, { U, luz: this.luzPostes, material: (src, opc) => this.#material(src, 'contexto', idx, uniform(0), uniform(1), () => Promise.resolve(null), opc) });
+    try { await this.#compilar(this.postes.raiz); } catch (e) { /* se compila al dibujar */ }
+    this.scene.add(this.postes.raiz);
+    o.postes = { n: this.postes.n, mapa: this.postes.mapa, ms: Math.round(performance.now() - t1) };
   }
   /** La capa «Ciudad del Saber (aproximada)». Encendida sin haberla cargado (?ciudad=0 o apagada al entrar): la carga ahora,
    *  sin sombra gruesa (no se armó al iniciar) y sin vigía. Encendida a mano después de que el vigía la escondió: vuelve en el
@@ -867,11 +898,11 @@ export class Escena {
       this.ciudadOpc = { sombra: 'actual', mapa: null, nivelPedido: null, nivel: 'liviano', motivo: 'encendida en Capas', manual: true, tarde: true };
       this.ciudadOpc.cap = await capacidad(this.renderer, this.backend).catch(() => ({}));
       this.alCambiarCiudad?.();
-      await (this.cargaCiudad = this.#cargarCiudad().catch((e) => console.warn('ciudad', e)));
+      await (this.cargaCiudad = this.#cargarCiudad().catch((e) => this.#falloCiudad(e)));
       return;
     }
     const o = this.ciudadOpc; if (!o) return;
-    if (si && o.nivel === 'oculta') { o.manual = true; o.motivo = 'encendida en Capas'; if (!this.ciudad) { o.nivel = 'liviano'; await (this.cargaCiudad = this.#cargarCiudad().catch((e) => console.warn('ciudad', e))); return; } this.fijarNivelCiudad('liviano'); return; }
+    if (si && o.nivel === 'oculta') { o.manual = true; o.motivo = 'encendida en Capas'; if (!this.ciudad) { o.nivel = 'liviano'; await (this.cargaCiudad = this.#cargarCiudad().catch((e) => this.#falloCiudad(e))); return; } this.fijarNivelCiudad('liviano'); return; }
     if (this.ciudad) this.fijarNivelCiudad(o.nivel); else this.alCambiarCiudad?.();
   }
   async #cargarCiudad() {
@@ -886,18 +917,11 @@ export class Escena {
     this.ciudad.pedir(this._leerGLB);
     // los postes por regla, en paralelo con la ciudad (encendida tarde en Capas: solo los edificios de la ciudad leen su luz)
     this.luzPostes ??= crearLuzPostes();
-    const pPostes = Promise.all([import('./postes.js'), fetch(conVersion(this._base + 'datos/postes.json')).then((r) => r.json())]).catch((e) => { console.warn('postes', e); return null; });
+    const pPostes = this.#pedirPostes();
     const raiz = await this.ciudad.montar();
     try { await this.#compilar(raiz); } catch (e) { /* se compila al dibujar */ }
     this.scene.add(raiz);
-    const pp = await pPostes;
-    if (pp) {
-      const t1 = performance.now(), [{ armarPostes }, d] = pp;
-      this.postes = armarPostes(d, { U, luz: this.luzPostes, material: (src, opc) => this.#material(src, 'contexto', idx, uniform(0), uniform(1), sinTex, opc) });
-      try { await this.#compilar(this.postes.raiz); } catch (e) { /* se compila al dibujar */ }
-      this.scene.add(this.postes.raiz);
-      o.postes = { n: this.postes.n, mapa: this.postes.mapa, ms: Math.round(performance.now() - t1) };
-    }
+    await this.#ponerPostes(pPostes);
     // el contexto (si llegó) sin las copias del 106 que el kit reemplaza ni sus cajas; al apagar la ciudad vuelven
     if (this.grupos.contexto?.root) await this.ciudad.filtrarContexto(this.grupos.contexto.root).catch((e) => console.warn('ciudad: filtrar contexto', e));
     this.ciudadLista = true;
