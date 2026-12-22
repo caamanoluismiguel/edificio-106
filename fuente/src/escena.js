@@ -762,7 +762,7 @@ export class Escena {
       const bytes = await binario(base + 'modelo/' + nombre + '.glb', (l, t) => onProgress?.(nombre, l, t));
       return loader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), base + 'modelo/');
     };
-    this.listos = new Set();
+    this.listos = new Set(); this.fallidos = new Set();   // fallidos: partes del modelo que no llegaron (main.js lo avisa)
     this._leerGLB = leerGLB; this._cargaTex = cargaTex; this._base = base;   // la ciudad llega después (arrancarCiudad) con el mismo cargador
     const uno = async (nombre) => {
       const idx = GRUPOS.indexOf(nombre === 'arboles' ? 'vegetacion' : nombre);   // las copas de CdS se revelan con la vegetación (el armado llega hasta 8,4)
@@ -807,13 +807,13 @@ export class Escena {
     const orden = GRUPOS.filter(g => lista.includes(g) && !diferidos.includes(g));
     const promesas = {};
     let i = 0;
-    const siguiente = () => { if (i >= orden.length) return null; const g = orden[i++]; return (promesas[g] = uno(g).catch((e) => { console.warn('grupo', g, e); this.listos.add(g); })).then(siguiente); };
+    const siguiente = () => { if (i >= orden.length) return null; const g = orden[i++]; return (promesas[g] = uno(g).catch((e) => { console.warn('grupo', g, e); this.fallidos.add(g); this.listos.add(g); })).then(siguiente); };
     this.cargaCompleta = Promise.all([siguiente(), siguiente()]).then((r) => { this.cargado = true; return r; });
     this.promesas = promesas;
     // diferidos: de a uno, cuando el resto ya llegó y la página tiene un rato libre (no compiten con lo que se arma primero)
     const libre = () => new Promise((ok) => (window.requestIdleCallback ?? ((f) => setTimeout(f, 200)))(ok, { timeout: 2000 }));
     this.cargaDiferida = diferidos.length ? this.cargaCompleta.then(async () => {
-      for (const g of diferidos) { await libre(); await (promesas[g] = uno(g).catch((e) => { console.warn('grupo', g, e); this.listos.add(g); })); }
+      for (const g of diferidos) { await libre(); await (promesas[g] = uno(g).catch((e) => { console.warn('grupo', g, e); this.fallidos.add(g); this.listos.add(g); })); }
     }) : this.cargaCompleta;
     return this;
   }

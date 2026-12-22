@@ -150,10 +150,10 @@ const VISTA_FACHADA = {
   'fachada-so': { pos: [-41, 1.65, 4], tgt: [-22.75, 6.2, 0] },   // el 105 (contexto.mjs) tiene el muro en x ≈ −42,9 y el alero hasta −41,3: más atrás la cámara quedaba bajo su alero o dentro de su muro
 };
 const ROTULOS = [ // aparecen durante el armado, en el orden de los grupos
-  { b: 0, t: 'Planta de 45,5 × 23 m' },       // aparece cuando los puntos ya formaron el edificio
-  { b: 1.3, t: '3 pisos de 3,65 m' },
+  { b: 0, t: 'Una maqueta hecha a partir de fotos' },       // aparece cuando los puntos ya formaron el edificio
+  { b: 1.3, t: '3 pisos con alero en cada uno' },
   { b: 2.3, t: '118 aberturas' },
-  { b: 3.3, t: 'Teja curva y 78 ménsulas' },
+  { b: 3.3, t: 'Techo de teja curva · 78 ménsulas en el modelo' },
   { b: 6.4, t: 'Ciudad del Saber · 8,9993° N, 79,5827° O' },
 ];
 
@@ -269,7 +269,7 @@ async function arrancar() {
   const primero = pModelo.then((e) => e.promesas[GRUPOS.find((g) => (e.calidad.grupos ?? GRUPOS).includes(g))]).catch(() => {});
   const d = await Promise.race([pIntro, primero.then(() => new Promise((ok) => setTimeout(ok, 2000))), pSalto]);
   const n = d && !saltoPendiente ? escena.construirParticulas(d, q.particulas) : 0;
-  estadoCarga(n ? `${miles(n)} puntos` : 'Cargando el modelo…');
+  estadoCarga('Cargando el modelo…');
   empezarIntro(n);
   requestAnimationFrame(bucle);
   escena.cargaCompleta.then(async () => {
@@ -278,7 +278,9 @@ async function arrancar() {
     // la silueta del diagrama de sombras recorre toda la geometría (~120 ms): se calcula en un rato libre y no al primer clic
     escena.prepararSilueta();                    // en pedazos, en ratos libres
   });
-  escena.cargaCompleta.then(() => estadoCarga(n ? `${miles(n)} puntos · modelo completo` : 'Modelo completo'));
+  // «Modelo cargado» solo con todas las partes; en el teléfono el entorno (grupos diferidos) llega después del edificio
+  escena.cargaCompleta.then(() => { if (!escena.fallidos.size) estadoCarga('Edificio cargado'); return escena.cargaDiferida; })
+    .then(() => estadoCarga(escena.fallidos.size ? 'Faltó cargar una parte del modelo' : 'Modelo cargado'));
   escena.cargaCompleta.then(() => {
     // cuerpo, cubiertas y ventanas, más las piezas del pórtico pegadas al edificio (en entrada.glb hay vigas que llegan a z ≈ 30)
     const c = new THREE.Box3(); for (const g of ['arquitectura', 'cubiertas', 'ventanas']) if (escena.grupos[g]?.root) c.expandByObject(escena.grupos[g].root);
@@ -926,7 +928,7 @@ async function mostrarTarjeta(e) {
   }
   else {
     if (T.sub) hijos.push(elDe('p', 'te-sub', T.sub));
-    hijos.push(elDe('p', null, 'Es una maqueta aproximada: solo el 106 está medido.'));
+    hijos.push(elDe('p', null, 'Es una maqueta aproximada. El 106 es el único con un modelo detallado propio, hecho a partir de fotos. Ningún edificio está medido en sitio.'));
     const dl = elDe('dl'); for (const [k, v] of T.filas) { const d = elDe('div'); d.append(elDe('dt', null, k), elDe('dd', null, v)); dl.append(d); }
     hijos.push(dl, ...T.notas.map((n) => elDe('p', 'te-nota', n)));
     const cred = elDe('p', 'te-credito', 'Número, nombre y huella: © ');
@@ -2498,13 +2500,13 @@ function preguntasQR(c) {
   };
   const opuesta = oVi ? nom(oVi[0]) : 'noroeste';
   return {
-    se: ['Recibe el sol de la mañana. Párate bajo el alero de la entrada: ¿a qué hora crees que el sol deja de incidir sobre el vidrio? Compruébalo con la regla del día.',
+    se: ['Recibe el sol desde la mañana. En diciembre le llega hasta media tarde. Párate bajo el alero de la entrada: ¿a qué hora crees que el sol deja de incidir sobre el vidrio? Compruébalo con la regla del día.',
       `El viento llega sobre todo por la cara opuesta, la ${opuesta} (unas seis de cada diez horas), así que el aire que cruzara el edificio saldría por aquí, si el interior lo deja pasar. ¿Qué ventanas o rejillas lo dejarían salir?`],
     no: [`${lluvia('no')} ¿Ves manchas de humedad o pintura gastada abajo o bajo las ventanas? Compáralo con la forma de ver «Lluvia en fachadas».`,
       `${viento('no')} Ponte de espaldas a la pared: ¿sientes la brisa en la cara?`],
-    ne: ['Mira al noreste, del lado por donde sale el sol, y solo recibe sol en la mañana. ¿A qué hora crees que queda en sombra? Compruébalo con la regla del día.',
+    ne: ['Mira al noreste, del lado por donde sale el sol, y recibe sol sobre todo en la mañana. ¿A qué hora crees que queda en sombra? Compruébalo con la regla del día.',
       `${lluvia('ne')} ¿El zócalo y la pintura se ven más limpios que en la noroeste? Compáralo con la forma de ver «Lluvia en fachadas».`],
-    so: ['Recibe el sol de la tarde. Párate bajo el alero: ¿a qué hora crees que el sol empieza a incidir sobre el vidrio? Búscala con la regla del día.',
+    so: ['Recibe sol sobre todo en la tarde. Párate bajo el alero: ¿a qué hora crees que el sol empieza a incidir sobre el vidrio? Búscala con la regla del día.',
       `${lluvia('so')} ¿Ves marcas de agua bajo las ventanas o en las esquinas? Compáralo con la forma de ver «Lluvia en fachadas».`],
   }[c];
 }
@@ -3352,7 +3354,7 @@ function pasosRecorrido() {
       antes: () => viajarA({ fecha: { y: 2006, m: 11, d: 23 }, min: 10 * 60 + 30, vista: 'aerea', lente: 'foto' }),
       ir: () => { S.aguaModo = 'anio'; viajarA({ fecha: { y: 2006, m: 11, d: 23 }, min: 10 * 60 + 30, fachada: 'no', lente: 'lluvia' }); } },
     { t: 'El viento', txt: `La forma de ver «Viento» dibuja en el suelo una rosa de vientos: cada pétalo apunta hacia donde viene el viento. Unas seis de cada diez horas del año sopla entre el oeste noroeste y el norte (ERA5 y el aeropuerto de Albrook, 2020–2025), y la fachada noroeste lo recibe de frente o en diagonal (a menos de 60° de su perpendicular) unas ${dec(consultas?.viento?.anio?.frente?.no ?? 5880)} horas al año.`, dis: 'Para ventilar de forma cruzada, las entradas de aire van en la fachada noroeste y las salidas en la sureste. Es el viento de afuera, a 10 m de altura: no simula el aire dentro del edificio.',
-      pre: 'Acabas de ver cuál pared se moja más con la lluvia. Con esa pista, ¿de qué lado crees que llega el viento cuando llueve? ¿Y qué pared lo recibe de frente?',
+      pre: 'Acabas de ver cuál pared se moja más con la lluvia. Con esa pista, ¿de qué lado crees que llega el viento más horas al año? ¿Y qué pared lo recibe de frente?',
       antes: () => { S.aguaModo = 'hora'; viajarA({ fecha: { y: 2016, m: 2, d: 18 }, min: 14 * 60, vista: 'aerea', lente: 'foto' }); },
       ir: () => { S.aguaModo = 'hora'; viajarA({ fecha: { y: 2016, m: 2, d: 18 }, min: 14 * 60, vista: 'aerea', lente: 'viento', modo: 'anio' }); } },
     { t: 'Confort: ¿dónde se está mejor?', txt: 'El panel «Confort» junta lo que viste: con el sol, el viento y la lluvia de esta hora, dice qué conviene abrir o tapar. Más abajo está la sensación térmica afuera, de pie: mira cuánto baja bajo el alero.', dis: 'Es el clima de afuera, no el del aula: para el interior hace falta una simulación, como EnergyPlus.',

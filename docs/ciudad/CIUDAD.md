@@ -4,7 +4,7 @@ Resumen de cómo se arma la maqueta de Ciudad del Saber (el antiguo Fort Clayton
 
 ## Qué es
 
-Es una maqueta aproximada: el 106 sigue siendo el único edificio medido y modelado con detalle, y los demás se arman con un kit de piezas que reutiliza las medidas del 106 de `main` (teja, mediaguas, ménsulas, ventanas; `espiga/kit-medidas.json`) y los parámetros de cada tipología. El modelo está en `modelo/ciudad.glb` (detalle medio y lejano) y `modelo/ciudad_alto.glb` (detalle alto, a menos de 150 m del edificio; 100 m en casas, dúplex y casas de oficiales).
+Es una maqueta aproximada: el 106 sigue siendo el único con un modelo detallado propio, hecho a partir de fotos, y ningún edificio está medido en sitio. Los demás se arman con un kit de piezas que reutiliza las medidas del modelo del 106 de `main` (teja, mediaguas, ménsulas, ventanas; `espiga/kit-medidas.json`) y los parámetros de cada tipología. El modelo está en `modelo/ciudad.glb` (detalle medio y lejano) y `modelo/ciudad_alto.glb` (detalle alto, a menos de 150 m del edificio; 100 m en casas, dúplex y casas de oficiales).
 
 El inventario tiene 322 edificios de OpenStreetMap: 321 dentro del límite propuesto (`limite-propuesto.geojson`, que no es el límite oficial de la Fundación; las calles Hill y Parke entran por decisión de LM del 4 de octubre de 2026) y 1 de fondo.
 

@@ -14,13 +14,13 @@ export const ENCUADRES = [
   {
     id: 'ciudad', nombre: 'Toda la ciudad', aerea: true, ciudad: true,
     pos: [425.4, 640, 1003.4], tgt: [300, 0, -190], fov: 38, fecha: '2020-02-29', hora: '16:30',
-    texto: 'Ciudad del Saber, el antiguo Fort Clayton, con el canal hacia el Lago Miraflores al fondo a la izquierda. Solo el 106 está medido: los demás edificios son una maqueta aproximada.',
+    texto: 'Ciudad del Saber, el antiguo Fort Clayton, con el canal hacia el Lago Miraflores al fondo a la izquierda. El 106 es el único con un modelo detallado propio, hecho a partir de fotos; los demás edificios son una maqueta aproximada. Ninguno está medido en sitio.',
     luz: '29 de febrero de 2020, 16:30, estación seca: el sol está a 28° de altura hacia el oeste (256°) y cada sombra mide casi el doble de la altura de lo que la proyecta.',
   },
   {
     id: '106', nombre: 'El 106 y sus vecinos',
     pos: [-3.9, 41, 85.8], tgt: [30, 6, -50], fov: 38, fecha: '2022-02-21', hora: '09:00',
-    texto: 'El 106, el único edificio medido, entre cuarteles de tres pisos. Con la ciudad encendida, el 103 y el 107 repiten su volumen y el 100, el 101 y el 102 se arman con el kit de piezas; con la ciudad apagada, los cinco son copias del 106.',
+    texto: 'El 106, el único con un modelo detallado propio, entre cuarteles de tres pisos. Con la ciudad encendida, el 103 y el 107 repiten su volumen y el 100, el 101 y el 102 se arman con el kit de piezas; con la ciudad apagada, los cinco son copias del 106.',
     luz: '21 de febrero de 2022, 9:00: el sol está a 34° de altura hacia el este (109°) e incide en las fachadas sureste y noreste; la noroeste y la suroeste quedan a la sombra.',
   },
   {
