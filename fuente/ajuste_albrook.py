@@ -8,10 +8,10 @@
 #  - Temperatura: mapeo de cuantiles por mes y hora (cada mes y hora, la distribución de ERA5 se lleva a la de Albrook).
 #  - Humedad: se resta el sesgo medio de la humedad específica de cada mes (g/kg); la humedad relativa se recalcula.
 #  - Calibración: 2017–2025. El desfase de ERA5 bajó con los años, en Albrook y en Tocumen por igual; antes de 2017 el ajuste
-#    se queda algo corto (la serie queda ~0,5 g/kg más húmeda y ~0,2 °C más fresca por la tarde que lo que midió Albrook).
+#    se queda algo corto (la serie queda ~0,5 g/kg más húmeda y ~0,3 °C más fresca de 12 a 17 h que lo que midió Albrook en 2009–2016; ver docs/validacion/albrook-cruzada.md).
 #  - Solo partes de rutina (minuto 00). Los METAR redondean al grado entero (WMO-No. 306, 15.11.1): se desredondean con un
 #    ruido uniforme de ±0,5 °C con semilla fija. Se excluyen los partes de 37 °C o más (valores dudosos al anochecer).
-#  - ERA5 va en pasos de 1/6 °C en el binario y muchos percentiles empatan: sin más, el resultado cambia un 5 % con un
+#  - ERA5 va en pasos de 1/6 °C en el binario y muchos percentiles empatan: sin más, las horas de 30 °C cambian un 1,4 % (con 99 nudos, un 5 %) con un
 #    redondeo de centésimas. Se desredondea también ERA5 con medio paso de ruido fijo por hora, el mismo en la app
 #    (src/ajuste.js): (i · 2654435761 mód 2³²) / 2³², llevado a ±1/12 °C. Así el ajuste no depende de los nudos ni del redondeo.
 #  - Fuera de los percentiles 1 y 99 de cada mes y hora, el ajuste suma la diferencia del borde (delta constante).
